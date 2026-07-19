@@ -7,7 +7,9 @@
 - python-docx: парсинг документов
 
 ### Модели
-- intfloat/multilingual-e5-base
+- `intfloat/multilingual-e5-base` - модель для работы с эмбеддингами
+- `LogisticRegression` - модель для классификации запросов (общий или по спецификации)
 
-#### скачать модель:
-git lfs clone https://huggingface.co/intfloat/multilingual-e5-base models/multilingual-e5-base
+#### скачать/создать модели:
+`python download_embedding_model.py`
+`python scripts/train_classifier.py`

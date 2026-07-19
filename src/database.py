@@ -16,16 +16,7 @@ class LocalEmbeddings:
     """Обертка для локальной модели с правильной загрузкой"""
 
     def __init__(self, model_path, device="cpu"):
-        try:
-            import ctypes
-            import ctypes.wintypes
-            buffer = ctypes.create_unicode_buffer(260)
-            ctypes.windll.kernel32.GetShortPathNameW(str(model_path), buffer, 260)
-            model_path = buffer.value
-            print(f"Короткий путь Windows: {model_path}")
-        except:
-            pass
-
+        # Загружаем модель и токенизатор напрямую по указанному пути
         self.tokenizer = AutoTokenizer.from_pretrained(
             str(model_path),
             local_files_only=True
@@ -39,11 +30,10 @@ class LocalEmbeddings:
         self.device = device
 
     def encode(self, texts, **kwargs):
-        """Кодирует тексты в векторы"""
+        """Кодирует тексты в векторы (возвращает numpy array)"""
         if isinstance(texts, str):
             texts = [texts]
 
-        # Токенизация
         encoded = self.tokenizer(
             texts,
             padding=True,
@@ -54,12 +44,9 @@ class LocalEmbeddings:
 
         encoded = {k: v.to(self.device) for k, v in encoded.items()}
 
-        # Получаем эмбеддинги
         with torch.no_grad():
             outputs = self.model(**encoded)
             embeddings = outputs.last_hidden_state[:, 0, :]  # CLS token
-
-            # Нормализация
             embeddings = torch.nn.functional.normalize(embeddings, p=2, dim=1)
 
         return embeddings.cpu().numpy()
@@ -73,37 +60,23 @@ class VectorStoreManager:
 
         if model_path.exists() and model_path.is_dir():
             print(f"Загрузка локальной модели из: {model_path}")
-            try:
-                import subprocess
-                result = subprocess.run(
-                    ['cmd', '/c', 'for %I in ("' + str(model_path) + '") do @echo %~sI'],
-                    capture_output=True,
-                    text=True,
-                    shell=True
-                )
-                short_path = result.stdout.strip()
-                if short_path and not ' ' in short_path:
-                    model_path = Path(short_path)
-                    print(f"Используем короткий путь: {model_path}")
-            except:
-                pass
-
-            # Создаем локальные эмбеддинги
+            # Создаем экземпляр LocalEmbeddings
             local_emb = LocalEmbeddings(model_path, device)
 
-            # Оборачиваем в формат, совместимый с LangChain
+            # Адаптируем к интерфейсу LangChain через враппер
             from langchain_core.embeddings import Embeddings
 
             class EmbeddingsWrapper(Embeddings):
                 def embed_documents(self, texts):
-                    return local_emb.encode(texts).tolist()
+                    # Для документов добавляем префикс "passage: "
+                    prefixed_texts = [f"passage: {t}" for t in texts]
+                    return local_emb.encode(prefixed_texts).tolist()
 
                 def embed_query(self, text):
-                    return local_emb.encode([text])[0].tolist()
-
+                    return local_emb.encode([f"query: {text}"])[0].tolist()
             self.embeddings = EmbeddingsWrapper()
         else:
-            print(f"Загрузка модели из HuggingFace: {MODEL_NAME}")
+            print(f"Модель не найдена локально, загрузка из HuggingFace: {MODEL_NAME}")
             self.embeddings = HuggingFaceEmbeddings(
                 model_name=MODEL_NAME,
                 model_kwargs={"device": device},
@@ -141,7 +114,6 @@ class VectorStoreManager:
                 persist_directory=DB_DIR,
                 embedding_function=self.embeddings
             )
-            self.is_loaded = True
             print("База загружена")
             return self.vectordb
         except Exception as e:
@@ -156,7 +128,6 @@ class VectorStoreManager:
                 full_section_text.startswith('Рисунок')):
             return []
         if len(full_section_text.strip()) < 50:
-            print(full_section_text)
             return []
 
         temp_doc = LangchainDocument(
