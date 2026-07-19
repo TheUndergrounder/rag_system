@@ -3,85 +3,33 @@ import os
 from pathlib import Path
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 from langchain_core.documents import Document as LangchainDocument
-from transformers import AutoTokenizer, AutoModel
-import torch
+from langchain_core.embeddings import Embeddings
 
-from src.config import DB_DIR, MODEL_NAME, CHUNK_SIZE, CHUNK_OVERLAP
-
-
-class LocalEmbeddings:
-    """Обертка для локальной модели с правильной загрузкой"""
-
-    def __init__(self, model_path, device="cpu"):
-        # Загружаем модель и токенизатор напрямую по указанному пути
-        self.tokenizer = AutoTokenizer.from_pretrained(
-            str(model_path),
-            local_files_only=True
-        )
-        self.model = AutoModel.from_pretrained(
-            str(model_path),
-            local_files_only=True
-        )
-        self.model.to(device)
-        self.model.eval()
-        self.device = device
-
-    def encode(self, texts, **kwargs):
-        """Кодирует тексты в векторы (возвращает numpy array)"""
-        if isinstance(texts, str):
-            texts = [texts]
-
-        encoded = self.tokenizer(
-            texts,
-            padding=True,
-            truncation=True,
-            max_length=512,
-            return_tensors="pt"
-        )
-
-        encoded = {k: v.to(self.device) for k, v in encoded.items()}
-
-        with torch.no_grad():
-            outputs = self.model(**encoded)
-            embeddings = outputs.last_hidden_state[:, 0, :]  # CLS token
-            embeddings = torch.nn.functional.normalize(embeddings, p=2, dim=1)
-
-        return embeddings.cpu().numpy()
+from src.config import DB_DIR, CHUNK_SIZE, CHUNK_OVERLAP, DEVICE
+from src.embedding_manager import get_embedder
 
 
 class VectorStoreManager:
-    def __init__(self, use_gpu=False):
-        device = "cuda" if use_gpu else "cpu"
+    def __init__(self, embedder=None, use_gpu=None):
+        """
+        Используется для работы с chroma_db
+        """
+        if embedder is None:
+            embedder = get_embedder()
+        self.embedder = embedder
 
-        model_path = Path(MODEL_NAME)
+        # Адаптируем к интерфейсу LangChain
+        class EmbeddingsWrapper(Embeddings):
+            def embed_documents(self, texts):
+                prefixed_texts = [f"passage: {t}" for t in texts]
+                return embedder.encode(prefixed_texts).tolist()
 
-        if model_path.exists() and model_path.is_dir():
-            print(f"Загрузка локальной модели из: {model_path}")
-            # Создаем экземпляр LocalEmbeddings
-            local_emb = LocalEmbeddings(model_path, device)
+            def embed_query(self, text):
+                return embedder.encode([f"query: {text}"])[0].tolist()
 
-            # Адаптируем к интерфейсу LangChain через враппер
-            from langchain_core.embeddings import Embeddings
-
-            class EmbeddingsWrapper(Embeddings):
-                def embed_documents(self, texts):
-                    # Для документов добавляем префикс "passage: "
-                    prefixed_texts = [f"passage: {t}" for t in texts]
-                    return local_emb.encode(prefixed_texts).tolist()
-
-                def embed_query(self, text):
-                    return local_emb.encode([f"query: {text}"])[0].tolist()
-            self.embeddings = EmbeddingsWrapper()
-        else:
-            print(f"Модель не найдена локально, загрузка из HuggingFace: {MODEL_NAME}")
-            self.embeddings = HuggingFaceEmbeddings(
-                model_name=MODEL_NAME,
-                model_kwargs={"device": device},
-                encode_kwargs={"normalize_embeddings": True},
-            )
+        self.embeddings = EmbeddingsWrapper()
 
         self.text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
@@ -89,16 +37,15 @@ class VectorStoreManager:
         self.vectordb = None
 
     def clear_store(self):
-        """Полностью удаляет векторную базу данных с диска и сбрасывает текущую сессию."""
+        """Полностью удаляет векторную базу данных с диска."""
         print(f"Очистка векторной базы в '{DB_DIR}'")
         self.vectordb = None
-
         if os.path.exists(DB_DIR):
             try:
                 shutil.rmtree(DB_DIR)
-                print(f"Папка '{DB_DIR}' удалена со всеми данными.")
+                print(f"Папка '{DB_DIR}' удалена.")
             except Exception as e:
-                print(f"Не удалось автоматически удалить папку базы данных: {e}")
+                print(f"Не удалось удалить папку: {e}")
         else:
             print("База данных не найдена на диске.")
 
@@ -107,7 +54,6 @@ class VectorStoreManager:
         if not os.path.exists(DB_DIR):
             print(f"База не найдена в {DB_DIR}")
             return None
-
         try:
             print(f"Загрузка базы из {DB_DIR}")
             self.vectordb = Chroma(
@@ -121,30 +67,22 @@ class VectorStoreManager:
             return None
 
     def _split_and_format_buffer(self, text_list, heading, source):
-        """Вспомогательный метод: склеивает список строк, режет на чанки и добавляет метаданные"""
+        """Склеивает список строк, режет на чанки и добавляет метаданные."""
         full_section_text = "\n".join(text_list)
-
-        if (len(full_section_text.strip()) < 30 and full_section_text[0].isdigit()) or (
-                full_section_text.startswith('Рисунок')):
-            return []
         if len(full_section_text.strip()) < 50:
             return []
-
         temp_doc = LangchainDocument(
             page_content=full_section_text,
             metadata={"source": source, "heading": heading, "type": "text"}
         )
         local_chunks = self.text_splitter.split_documents([temp_doc])
-
         for lc in local_chunks:
             lc.page_content = f"Раздел: {heading}\n{lc.page_content}"
-
         return local_chunks
 
     def create_store(self, all_elements):
         """Сборка базы с агрегацией мелких абзацев по разделам."""
         chunks = []
-
         current_heading = None
         current_source = None
         buffered_text = []

@@ -8,8 +8,9 @@
 
 ### Модели
 - `intfloat/multilingual-e5-base` - модель для работы с эмбеддингами
-- `LogisticRegression` - модель для классификации запросов (общий или по спецификации)
+- `LogisticRegression` (scikit-learn) - модель для классификации запросов (общий или по спецификации)
+- `IlyaGusev/saiga_llama3_8b` - LLM для генерация ответов на основе найденных документов
 
 #### скачать/создать модели:
-`python download_embedding_model.py`
+`python scripts/download_models.py`
 `python scripts/train_classifier.py`
