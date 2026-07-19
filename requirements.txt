@@ -11,4 +11,7 @@ python-docx
 sentence-transformers
 langchain-huggingface
 joblib
-json
+transformers
+accelerate
+torch
+sentencepiece
