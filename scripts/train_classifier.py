@@ -9,11 +9,12 @@ import joblib
 import numpy as np
 from pathlib import Path
 
+# Добавляем корень проекта в путь
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-from src.config import TRAINING_DATA_DIR, INTENT_CLASSIFIER_PATH, MODEL_NAME
-from src.database import LocalEmbeddings
+from src.config import DATA_DIR, INTENT_CLASSIFIER_PATH
+from src.embedding_manager import get_embedder   # <-- изменён импорт
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
@@ -31,7 +32,7 @@ def load_data(json_path):
 def main():
     print("=== Обучение классификатора интентов ===")
 
-    data_file = TRAINING_DATA_DIR / "queries.json"
+    data_file = Path(DATA_DIR) / "training_data" / "raw" / "queries.json"
     if not data_file.exists():
         print(f"Файл данных не найден: {data_file}")
         return
@@ -39,12 +40,11 @@ def main():
     texts, labels = load_data(data_file)
     print(f"Загружено {len(texts)} примеров")
 
-    # Инициализация эмбеддера (используем ту же модель, что в поиске)
-    print(f"Загрузка модели эмбеддингов из {MODEL_NAME}...")
-    embedder = LocalEmbeddings(MODEL_NAME, device="cpu")
+    # Используем единый эмбеддер (загружается один раз)
+    embedder = get_embedder()
 
     # Генерация эмбеддингов
-    print("Генерация эмбеддингов")
+    print("Генерация эмбеддингов...")
     X = embedder.encode(texts)  # numpy array (n_samples, dim)
     y = np.array(labels)
 

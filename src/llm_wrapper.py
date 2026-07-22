@@ -1,34 +1,44 @@
-# src/llm_wrapper.py
+# src/llm_wrapper.py (упрощённый вариант)
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
-from src.config import LLM_DEVICE_MAP, LLM_MAX_TOKENS, LLM_TEMPERATURE, LLM_DO_SAMPLE
+from src.config import LLM_MODEL_PATH, LLM_MAX_TOKENS, LLM_TEMPERATURE, LLM_DO_SAMPLE
+
 
 class LocalLLM:
     def __init__(self, model_path: str):
-        """
-        Инициализирует модель и токенизатор.
-        model_path: путь к папке с моделью (содержит config.json, tokenizer.model и т.д.)
-        """
         print(f"Загрузка LLM из: {model_path}")
+
         self.tokenizer = AutoTokenizer.from_pretrained(
             model_path,
-            trust_remote_code=True,
-            use_fast=False  # для некоторых моделей лучше использовать медленный токенизатор
+            trust_remote_code=True
         )
+
+        # Определяем устройство
+        gpu_count = torch.cuda.device_count() if torch.cuda.is_available() else 0
+
+        if gpu_count >= 1:
+            print(f"Обнаружено {gpu_count} GPU, используем 'auto' для распределения...")
+            device_map = "auto"
+            dtype = torch.float16
+        else:
+            print("GPU не обнаружены, используем CPU...")
+            device_map = "cpu"
+            dtype = torch.float32
+
         self.model = AutoModelForCausalLM.from_pretrained(
             model_path,
-            device_map=LLM_DEVICE_MAP,
-            torch_dtype=torch.bfloat16,  # экономия памяти, хорошее качество
+            device_map=device_map,
+            dtype=dtype,  # вместо torch_dtype
             trust_remote_code=True
         )
         self.model.eval()
         print("LLM загружена.")
 
     def generate(self, prompt: str) -> str:
-        """
-        Генерирует ответ на основе промпта.
-        """
-        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.model.device)
+        inputs = self.tokenizer(prompt, return_tensors="pt")
+        device = next(self.model.parameters()).device
+        inputs = {k: v.to(device) for k, v in inputs.items()}
+
         with torch.no_grad():
             outputs = self.model.generate(
                 **inputs,
@@ -37,7 +47,6 @@ class LocalLLM:
                 temperature=LLM_TEMPERATURE if LLM_DO_SAMPLE else 1.0,
                 pad_token_id=self.tokenizer.eos_token_id
             )
-        # Декодируем только новую часть (ответ), пропуская промпт
         input_length = inputs['input_ids'].shape[1]
         response = self.tokenizer.decode(
             outputs[0][input_length:],

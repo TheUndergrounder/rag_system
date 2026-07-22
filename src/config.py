@@ -1,23 +1,36 @@
 import os
 from pathlib import Path
+from dotenv import load_dotenv
+
+# Загружаем .env из корня проекта
+env_path = Path(__file__).parent.parent / ".env"
+load_dotenv(dotenv_path=env_path)
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
-DB_DIR = str(PROJECT_ROOT / "chroma_db")
-DATA_DIR = str(PROJECT_ROOT / "data")
+# Пути
+DATA_DIR = os.getenv("DATA_DIR", str(PROJECT_ROOT / "data"))
+DB_DIR = os.getenv("DB_DIR", str(PROJECT_ROOT / "chroma_db"))
 
-LOCAL_MODEL_PATH = PROJECT_ROOT / "models" / "multilingual-e5-base"
-MODEL_NAME = str(LOCAL_MODEL_PATH.resolve()).replace('\\', '/')
+# Модели эмбеддингов
+EMBEDDING_MODEL_PATH = Path(os.getenv("EMBEDDING_MODEL_PATH",
+                                      str(PROJECT_ROOT / "models" / "multilingual-e5-base")))
+MODEL_NAME = str(EMBEDDING_MODEL_PATH.resolve())
 
+# LLM
+LLM_MODEL_PATH = Path(os.getenv("LLM_MODEL_PATH",
+                                str(PROJECT_ROOT / "models" / "saiga_llama3_8b")))
+LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", 512))
+LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", 0.1))
+LLM_DO_SAMPLE = os.getenv("LLM_DO_SAMPLE", "False").lower() in ("true", "1", "t")
+
+# Классификатор
+INTENT_CLASSIFIER_PATH = Path(os.getenv("INTENT_CLASSIFIER_PATH",
+                                        str(PROJECT_ROOT / "src" / "models" / "intent_classifier.joblib")))
+
+# Общие настройки
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 300
 
-INTENT_CLASSIFIER_PATH = PROJECT_ROOT / "src" / "models" / "intent_classifier.joblib"
-TRAINING_DATA_DIR = PROJECT_ROOT / "src" / "training_data" / "raw"
-
-LLM_MODEL_PATH = PROJECT_ROOT / "models" / "saiga_llama3_8b"
-# Настройки инференса
-LLM_DEVICE_MAP = "auto"          # автоматическое распределение по GPU
-LLM_MAX_TOKENS = 512             # максимальная длина ответа
-LLM_TEMPERATURE = 0.1            # низкая температура для точных ответов
-LLM_DO_SAMPLE = False            # детерминированная генерация (жадный поиск)
+# Устройство (CPU/GPU)
+DEVICE = os.getenv("DEVICE", "cpu")
