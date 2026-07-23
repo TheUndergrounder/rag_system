@@ -36,9 +36,9 @@ def main():
                 return
 
         # 4. Загружаем LLM
-        #from src.config import LLM_MODEL_PATH
-        #logger.info("Загрузка LLM...")
-        #llm = LocalLLM(LLM_MODEL_PATH)
+        from src.config import LLM_MODEL_PATH
+        logger.info("Загрузка LLM...")
+        llm = LocalLLM(LLM_MODEL_PATH)
 
         # 5. Запрос (для примера)
         query = "Процесс оптимизации и балансировки портфеля"

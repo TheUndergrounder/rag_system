@@ -6,19 +6,18 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.parser import DocxParser
 from src.database import VectorStoreManager
 from src.config import DATA_DIR, DB_DIR
+from src.embedding_manager import get_embedder  
 
 
 def build_vector_store(folder_path='./data', use_gpu=False):
     """
     Строит векторную базу из всех DOCX файлов в указанной папке.
     """
-
     folder = Path(folder_path)
     if not folder.exists():
         raise FileNotFoundError(f"Папки {folder_path} не существует")
     
     files = list(folder.glob("**/*.docx"))
-    
     if not files:
         print(f"В папке {folder_path} не найдено .docx файлов")
         return None
@@ -42,8 +41,12 @@ def build_vector_store(folder_path='./data', use_gpu=False):
     
     print(f"\nВсего извлечено: {len(all_elements)} элементов")
     
-    store_manager = VectorStoreManager(use_gpu=use_gpu)
+    # Используем синглтон эмбеддера
+    embedder = get_embedder()
+    store_manager = VectorStoreManager(embedder=embedder)
 
     vector_db = store_manager.create_store(all_elements)
-    
     return vector_db
+
+if __name__=='__main__':
+    build_vector_store(use_gpu=True)

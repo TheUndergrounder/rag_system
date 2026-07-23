@@ -13,8 +13,8 @@ from pathlib import Path
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-from src.config import DATA_DIR, INTENT_CLASSIFIER_PATH
-from src.embedding_manager import get_embedder   # <-- изменён импорт
+from src.config import DATA_DIR_CLASS, INTENT_CLASSIFIER_PATH
+from src.embedding_manager import get_embedder
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
@@ -32,7 +32,7 @@ def load_data(json_path):
 def main():
     print("=== Обучение классификатора интентов ===")
 
-    data_file = Path(DATA_DIR) / "training_data" / "raw" / "queries.json"
+    data_file = Path(DATA_DIR_CLASS) / "training_data" / "raw" / "queries.json"
     if not data_file.exists():
         print(f"Файл данных не найден: {data_file}")
         return

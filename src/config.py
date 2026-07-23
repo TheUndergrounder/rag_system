@@ -11,6 +11,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 # Пути
 DATA_DIR = os.getenv("DATA_DIR", str(PROJECT_ROOT / "data"))
 DB_DIR = os.getenv("DB_DIR", str(PROJECT_ROOT / "chroma_db"))
+DATA_DIR_CLASS = os.getenv("DATA_DIR_CLASS", str(PROJECT_ROOT / "src"))
 
 # Модели эмбеддингов
 EMBEDDING_MODEL_PATH = Path(os.getenv("EMBEDDING_MODEL_PATH",
@@ -33,4 +34,4 @@ CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 300
 
 # Устройство (CPU/GPU)
-DEVICE = os.getenv("DEVICE", "cpu")
+DEVICE = os.getenv("DEVICE", "cuda")
