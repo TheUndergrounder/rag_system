@@ -13,9 +13,9 @@ deploy:
   variables:
     APP_DIR: /home/srv-admin/agent_for_gosts
   script:
-    - echo "Deploy $CI_COMMIT_SHORT_SHA -> $APP_DIR"
-    - rsync -a --exclude='.git' ./ "$APP_DIR"/
-    - "$APP_DIR/.venv/bin/pip" install -q -r "$APP_DIR/requirements.txt"
-    - sudo systemctl restart gost-api
-    - curl -fsS --retry-connrefused --retry 30 --retry-delay 3 http://localhost:8000/health
-    - echo "Deployed OK"
+    - 'echo "Deploy $CI_COMMIT_SHORT_SHA -> $APP_DIR"'
+    - 'rsync -a --exclude=.git ./ "$APP_DIR"/'
+    - '"$APP_DIR/.venv/bin/pip" install -q -r "$APP_DIR/requirements.txt"'
+    - 'sudo systemctl restart gost-api'
+    - 'curl -fsS --retry-connrefused --retry 30 --retry-delay 3 http://localhost:8000/health'
+    - 'echo "Deployed OK"'
