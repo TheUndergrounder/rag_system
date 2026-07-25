@@ -1,0 +1,21 @@
+stages:
+  - deploy
+
+# Деплой на ai-серв через shell-раннер, живущий на самой машине.
+# Пуш в main -> обновляем код в рабочей папке сервиса + рестарт systemd + health-check.
+# Модели/венв/векторную базу не трогаем (их нет в репо, rsync без --delete их сохраняет).
+deploy:
+  stage: deploy
+  tags:
+    - gost
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  variables:
+    APP_DIR: /home/srv-admin/agent_for_gosts
+  script:
+    - echo "Deploy $CI_COMMIT_SHORT_SHA -> $APP_DIR"
+    - rsync -a --exclude='.git' ./ "$APP_DIR"/
+    - "$APP_DIR/.venv/bin/pip" install -q -r "$APP_DIR/requirements.txt"
+    - sudo systemctl restart gost-api
+    - curl -fsS --retry-connrefused --retry 30 --retry-delay 3 http://localhost:8000/health
+    - echo "Deployed OK"
