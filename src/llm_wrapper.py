@@ -1,4 +1,4 @@
-# src/llm_wrapper.py (упрощённый вариант)
+# src/llm_wrapper.py
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from src.config import LLM_MODEL_PATH, LLM_MAX_TOKENS, LLM_TEMPERATURE, LLM_DO_SAMPLE
@@ -13,12 +13,12 @@ class LocalLLM:
             trust_remote_code=True
         )
 
-        # Определяем устройство
-        gpu_count = torch.cuda.device_count() if torch.cuda.is_available() else 0
-
-        if gpu_count >= 1:
-            print(f"Обнаружено {gpu_count} GPU, используем 'auto' для распределения...")
-            device_map = "auto"
+        # Модель 8B целиком влезает в одну карту — грузим на cuda:0.
+        # device_map="auto"/"sequential" тут не нужны: "auto" виснет на L40 (нет NVLink),
+        # "sequential" не быстрее (карты работают по очереди, не параллельно).
+        if torch.cuda.is_available():
+            print(f"Обнаружено {torch.cuda.device_count()} GPU, грузим на cuda:0")
+            device_map = {"": 0}
             dtype = torch.float16
         else:
             print("GPU не обнаружены, используем CPU...")
@@ -28,16 +28,37 @@ class LocalLLM:
         self.model = AutoModelForCausalLM.from_pretrained(
             model_path,
             device_map=device_map,
-            dtype=dtype,  # вместо torch_dtype
+            dtype=dtype,
             trust_remote_code=True
         )
         self.model.eval()
+
+        # Стоп-токены Llama3: eos + <|eot_id|> (конец реплики ассистента).
+        # Без <|eot_id|> модель генерит до max_new_tokens и дописывает лишнее.
+        self.terminators = [self.tokenizer.eos_token_id]
+        eot = self.tokenizer.convert_tokens_to_ids("<|eot_id|>")
+        if isinstance(eot, int) and eot >= 0:
+            self.terminators.append(eot)
+
         print("LLM загружена.")
 
     def generate(self, prompt: str) -> str:
-        inputs = self.tokenizer(prompt, return_tensors="pt")
-        device = next(self.model.parameters()).device
-        inputs = {k: v.to(device) for k, v in inputs.items()}
+        # Оборачиваем в chat-формат Llama3 — иначе модель хуже держит инструкции.
+        messages = [
+            {
+                "role": "system",
+                # Нейтральный системный промпт: специфика (эксперт по ГОСТам / общий вопрос)
+                # приходит уже внутри prompt из make_prompt() либо get_general_response().
+                "content": "Ты — вежливый ассистент. Отвечай на русском языке, кратко и по делу.",
+            },
+            {"role": "user", "content": prompt},
+        ]
+        inputs = self.tokenizer.apply_chat_template(
+            messages,
+            add_generation_prompt=True,
+            return_tensors="pt",
+            return_dict=True,
+        ).to(self.model.device)
 
         with torch.no_grad():
             outputs = self.model.generate(
@@ -45,11 +66,12 @@ class LocalLLM:
                 max_new_tokens=LLM_MAX_TOKENS,
                 do_sample=LLM_DO_SAMPLE,
                 temperature=LLM_TEMPERATURE if LLM_DO_SAMPLE else 1.0,
-                pad_token_id=self.tokenizer.eos_token_id
+                eos_token_id=self.terminators,
+                pad_token_id=self.tokenizer.eos_token_id,
             )
-        input_length = inputs['input_ids'].shape[1]
+        input_length = inputs["input_ids"].shape[-1]
         response = self.tokenizer.decode(
             outputs[0][input_length:],
-            skip_special_tokens=True
+            skip_special_tokens=True,
         )
         return response.strip()
