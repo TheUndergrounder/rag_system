@@ -43,7 +43,10 @@ class RAGProcessor:
         }
 
         if intent == "GENERAL":
-            result["answer"] = get_general_response(query)
+            # Раньше отдавали СЫРОЙ промпт get_general_response(query) без генерации —
+            # пользователь видел текст промпта. Теперь прогоняем через модель.
+            prompt = get_general_response(query)
+            result["answer"] = self.llm.generate(prompt) if self.llm else prompt
             return result
 
         if self.vectordb is None:
