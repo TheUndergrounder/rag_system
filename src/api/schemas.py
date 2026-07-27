@@ -31,3 +31,18 @@ class HealthResponse(BaseModel):
     status: str = Field(..., description="Статус сервиса (ok/error)")
     db_loaded: bool = Field(..., description="Загружена ли векторная база")
     llm_loaded: bool = Field(..., description="Загружена ли LLM модель")
+
+
+class UploadResponse(BaseModel):
+    """Ответ на загрузку файла."""
+    filename: str = Field(..., description="Имя сохранённого файла")
+    path: str = Field(..., description="Полный путь к файлу")
+    size: int = Field(..., description="Размер файла в байтах")
+    message: str = Field("Файл успешно загружен", description="Сообщение")
+
+
+class RebuildResponse(BaseModel):
+    """Ответ на перестроение индекса."""
+    status: str = Field(..., description="Статус операции (ok/error)")
+    message: str = Field(..., description="Детали")
+    chunks_count: Optional[int] = Field(None, description="Количество созданных чанков")

@@ -48,6 +48,8 @@ class DocxParser:
                 if p.style.name.startswith('Heading') or (text[0].isdigit() and len(text) < 30):
                     current_heading = text
                     continue
+                if text.startswith('Рисунок '):
+                    continue
                 
                 # Создаем документ для текста
                 extracted_docs.append(LangchainDocument(
