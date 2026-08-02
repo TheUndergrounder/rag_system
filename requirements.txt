@@ -14,5 +14,7 @@ joblib
 transformers
 accelerate
 torch
+python-multipart
+ragas
 sentencepiece
 fastapi
