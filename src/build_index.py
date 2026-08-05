@@ -44,7 +44,7 @@ def build_vector_store(folder_path='./data', use_gpu=False):
     # Используем синглтон эмбеддера
     embedder = get_embedder()
     store_manager = VectorStoreManager(embedder=embedder)
-
+    print('Модель эмбеддингов инициализирована')
     vector_db = store_manager.create_store(all_elements)
     return vector_db
 

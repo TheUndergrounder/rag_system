@@ -1,5 +1,6 @@
 import shutil
 import os
+import re
 from pathlib import Path
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -13,14 +14,10 @@ from src.embedding_manager import get_embedder
 
 class VectorStoreManager:
     def __init__(self, embedder=None, use_gpu=None):
-        """
-        Используется для работы с chroma_db
-        """
         if embedder is None:
             embedder = get_embedder()
         self.embedder = embedder
 
-        # Адаптируем к интерфейсу LangChain
         class EmbeddingsWrapper(Embeddings):
             def embed_documents(self, texts):
                 prefixed_texts = [f"passage: {t}" for t in texts]
@@ -37,7 +34,6 @@ class VectorStoreManager:
         self.vectordb = None
 
     def clear_store(self):
-        """Полностью удаляет векторную базу данных с диска."""
         print(f"Очистка векторной базы в '{DB_DIR}'")
         self.vectordb = None
         if os.path.exists(DB_DIR):
@@ -50,7 +46,6 @@ class VectorStoreManager:
             print("База данных не найдена на диске.")
 
     def load(self):
-        """Загружает существующую векторную базу из папки DB_DIR."""
         if not os.path.exists(DB_DIR):
             print(f"База не найдена в {DB_DIR}")
             return None
@@ -67,7 +62,6 @@ class VectorStoreManager:
             return None
 
     def _split_and_format_buffer(self, text_list, heading, source):
-        """Склеивает список строк, режет на чанки и добавляет метаданные."""
         full_section_text = "\n".join(text_list)
         if len(full_section_text.strip()) < 50:
             return []
@@ -80,85 +74,137 @@ class VectorStoreManager:
             lc.page_content = f"Раздел: {heading}\n{lc.page_content}"
         return local_chunks
 
-    def _merge_small_chunks(self, chunks, min_length=500):
+    def _link_tables_with_references(self, chunks):
         """
-        Объединяет короткие чанки для улучшения качества контекста.
+        Находит текстовые чанки-ссылки на таблицы (например, "представлены в таблице 6")
+        и объединяет их с соответствующими табличными чанками.
+        Возвращает новый список чанков без дублирования ссылок.
+        """
+        tables = {}
+        for doc in chunks:
+            if doc.metadata.get('type') == 'table':
+                match = re.search(r'Таблица\s+(\d+)', doc.page_content)
+                if match:
+                    num = int(match.group(1))
+                    tables[num] = doc
 
-        Логика объединения:
-        1. Короткие текстовые чанки склеиваются друг с другом (даже из разных разделов)
-        2. Короткие текстовые чанки присоединяются к соседним таблицам (если есть)
-        3. Таблицы всегда остаются отдельными, но могут получить дополнительный текстовый контекст
+        refs = {}
+        for doc in chunks:
+            if doc.metadata.get('type') == 'text':
+                match = re.search(r'таблице?\s+(\d+)', doc.page_content, re.IGNORECASE)
+                if match:
+                    num = int(match.group(1))
+                    if num in tables:
+                        refs.setdefault(num, []).append(doc)
+
+        if not refs:
+            return chunks
+
+        skip_indices = set()
+        for num in refs.keys():
+            table_doc = tables[num]
+            for idx, doc in enumerate(chunks):
+                if doc is table_doc:
+                    skip_indices.add(idx)
+                    break
+            for ref_doc in refs[num]:
+                for idx, doc in enumerate(chunks):
+                    if doc is ref_doc:
+                        skip_indices.add(idx)
+                        break
+
+        new_chunks = []
+        for idx, doc in enumerate(chunks):
+            if idx not in skip_indices:
+                new_chunks.append(doc)
+
+        for num, table_doc in tables.items():
+            if num in refs and refs[num]:
+                texts = [ref.page_content for ref in refs[num]]
+                combined_text = "\n".join(texts)
+                combined_content = f"{combined_text}\n\n{table_doc.page_content}"
+
+                meta = table_doc.metadata.copy()
+                if refs[num]:
+                    meta['heading'] = refs[num][0].metadata.get('heading', meta.get('heading', ''))
+                sources = set()
+                for ref in refs[num]:
+                    s = ref.metadata.get('source', '')
+                    if s:
+                        sources.add(s)
+                if table_doc.metadata.get('source'):
+                    sources.add(table_doc.metadata['source'])
+                meta['source'] = " / ".join(sorted(sources))
+                meta['type'] = 'table'
+
+                new_doc = LangchainDocument(page_content=combined_content, metadata=meta)
+                new_chunks.append(new_doc)
+
+        print(f"Связано {len(refs)} таблиц с текстовыми ссылками.")
+        return new_chunks
+
+    def _merge_small_chunks(self, chunks, min_length=250):
+        """
+        Объединяет соседние текстовые чанки, если их суммарная длина меньше min_length.
+        При склейке заголовки объединяются только если они разные.
         """
         if not chunks:
             return chunks
 
         merged = []
         i = 0
+        total = len(chunks)
 
-        while i < len(chunks):
+        while i < total:
             current = chunks[i]
 
-            # ---- Обработка таблиц ----
+            # ---- Таблица ----
             if current.metadata.get('type') == 'table':
-                # Проверяем ПРЕДЫДУЩИЙ чанк (если он текстовый и короткий)
-                if (i > 0 and
-                        merged and
+                if (i > 0 and merged and
                         merged[-1].metadata.get('type') == 'text' and
                         len(merged[-1].page_content) < min_length):
 
-                    # Забираем предыдущий текстовый чанк из merged
-                    prev_text = merged.pop()
-
-                    # Объединяем текст с таблицей (текст сверху)
-                    combined_content = f"{prev_text.page_content}\n\n{current.page_content}"
-
-                    # Метаданные: заголовок берём из текста (если есть), иначе из таблицы
+                    prev = merged.pop()
+                    combined = f"{prev.page_content}\n\n{current.page_content}"
                     meta = current.metadata.copy()
-                    if prev_text.metadata.get('heading') and prev_text.metadata.get('heading') != 'Без раздела':
-                        meta['heading'] = prev_text.metadata['heading']
-                    if prev_text.metadata.get('source'):
-                        # Если источники разные, сохраняем оба
-                        if meta.get('source') != prev_text.metadata['source']:
-                            meta['source'] = f"{prev_text.metadata['source']} / {meta.get('source', '')}"
 
-                    # Создаём объединённый документ (тип оставляем 'table', т.к. основная информация в таблице)
+                    # Заголовок берём из текста, если он есть и не пустой
+                    prev_heading = prev.metadata.get('heading', '')
+                    meta['heading'] = prev_heading if prev_heading else meta.get('heading', '')
+
+                    # Источник объединяем только если разные
+                    prev_source = prev.metadata.get('source', '')
+                    curr_source = meta.get('source', '')
+                    if prev_source and prev_source != curr_source:
+                        meta['source'] = f"{prev_source} / {curr_source}"
+                    else:
+                        meta['source'] = curr_source or prev_source
+
                     meta['type'] = 'table'
-                    new_doc = LangchainDocument(page_content=combined_content, metadata=meta)
-                    merged.append(new_doc)
+                    merged.append(LangchainDocument(page_content=combined, metadata=meta))
                     i += 1
                     continue
 
-                # Проверяем СЛЕДУЮЩИЙ чанк (если он текстовый и короткий)
-                elif (i + 1 < len(chunks) and
-                      chunks[i + 1].metadata.get('type') == 'text' and
-                      len(chunks[i + 1].page_content) < min_length):
-
-                    # Объединяем таблицу с текстом (текст снизу)
-                    next_text = chunks[i + 1]
-                    combined_content = f"{current.page_content}\n\n{next_text.page_content}"
-
-                    # Метаданные: заголовок берём из таблицы
+                if (i + 1 < total and
+                        chunks[i + 1].metadata.get('type') == 'text' and
+                        len(chunks[i + 1].page_content) < min_length):
+                    combined = f"{current.page_content}\n\n{chunks[i + 1].page_content}"
                     meta = current.metadata.copy()
                     meta['type'] = 'table'
-
-                    new_doc = LangchainDocument(page_content=combined_content, metadata=meta)
-                    merged.append(new_doc)
-                    i += 2  # пропускаем и таблицу, и текст
+                    merged.append(LangchainDocument(page_content=combined, metadata=meta))
+                    i += 2
                     continue
 
-                # Иначе просто добавляем таблицу
                 merged.append(current)
                 i += 1
                 continue
 
+            # ---- Текст ----
             if current.metadata.get('type') == 'text':
-                # Собираем группу подряд идущих текстовых чанков
                 group = [current]
                 total_len = len(current.page_content)
                 j = i + 1
-
-                while j < len(chunks) and chunks[j].metadata.get('type') == 'text':
-                    # Если добавление следующего чанка не превысит min_length – объединяем
+                while j < total and chunks[j].metadata.get('type') == 'text':
                     if total_len + len(chunks[j].page_content) <= min_length:
                         group.append(chunks[j])
                         total_len += len(chunks[j].page_content)
@@ -171,30 +217,36 @@ class VectorStoreManager:
                     i += 1
                     continue
 
-                # Склеиваем группу
+                # Объединяем содержимое
                 combined_content = "\n".join(doc.page_content for doc in group)
 
-                # Объединяем заголовки (берём уникальные)
-                headings = []
-                sources = []
-                for doc in group:
-                    h = doc.metadata.get('heading', '')
-                    if h and h not in headings:
-                        headings.append(h)
-                    s = doc.metadata.get('source', '')
-                    if s and s not in sources:
-                        sources.append(s)
+                # Объединяем заголовки: берём ПЕРВЫЙ уникальный заголовок (не через /)
+                heading = group[0].metadata.get('heading', '')
+                # Проверяем, все ли заголовки одинаковые
+                all_same = all(doc.metadata.get('heading', '') == heading for doc in group)
+                if not all_same:
+                    # Если разные, берём первый непустой
+                    for doc in group:
+                        h = doc.metadata.get('heading', '')
+                        if h:
+                            heading = h
+                            break
 
-                combined_heading = " / ".join(headings) if headings else "Без раздела"
-                combined_source = " / ".join(sources) if sources else "неизвестно"
+                # Объединяем источники: уникальные через /, если разные
+                sources = {}
+                for doc in group:
+                    s = doc.metadata.get('source', '')
+                    if s:
+                        sources[s] = True
+                source = " / ".join(sources.keys()) if sources else "неизвестно"
 
                 meta = group[0].metadata.copy()
-                meta['heading'] = combined_heading
-                meta['source'] = combined_source
+                meta['heading'] = heading
+                meta['source'] = source
                 meta['type'] = 'text'
 
-                new_doc = LangchainDocument(page_content=combined_content, metadata=meta)
-                merged.append(new_doc)
+                merged.append(LangchainDocument(page_content=combined_content, metadata=meta))
+                i = j
                 continue
 
             merged.append(current)
@@ -203,7 +255,7 @@ class VectorStoreManager:
         return merged
 
     def create_store(self, all_elements):
-        """Сборка базы с агрегацией мелких абзацев по разделам."""
+        """Сборка базы с агрегацией мелких абзацев и привязкой ссылок к таблицам."""
         chunks = []
         current_heading = None
         current_source = None
@@ -229,7 +281,11 @@ class VectorStoreManager:
         if buffered_text:
             chunks.extend(self._split_and_format_buffer(buffered_text, current_heading, current_source))
 
-        chunks = self._merge_small_chunks(chunks, min_length=500)
+        # 1. Привязываем текстовые ссылки к таблицам
+        chunks = self._link_tables_with_references(chunks)
+
+        # 2. Склеиваем оставшиеся короткие текстовые чанки
+        chunks = self._merge_small_chunks(chunks, min_length=250)
 
         print(f"Чанков после оптимизации: {len(chunks)}")
 
