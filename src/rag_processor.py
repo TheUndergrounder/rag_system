@@ -9,6 +9,9 @@ from src.database import VectorStoreManager
 from src.llm_wrapper import LocalLLM
 from src.intent_classifier import get_intent
 from src.search import make_prompt, get_general_response
+from src.config import (
+    RERANK_ENABLED, RETRIEVE_K, TOP_K, RELEVANCE_THRESHOLD, ABSTAIN_MESSAGE,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +31,15 @@ class RAGProcessor:
 
         if self.vectordb is None:
             logger.warning("Векторная база не загружена. Сначала создайте индекс.")
+
+        # Реранкер (cross-encoder) — опционально; если не загрузится, работаем без него.
+        self.reranker = None
+        if RERANK_ENABLED:
+            try:
+                from src.reranker import get_reranker
+                self.reranker = get_reranker()
+            except Exception as e:
+                logger.warning(f"Реранкер не загрузился, работаю без него: {e}")
 
     def process(self, query: str, k: int = 3) -> Dict[str, Any]:
         """
@@ -53,20 +65,42 @@ class RAGProcessor:
             result["answer"] = "Векторная база не загружена. Обратитесь к администратору."
             return result
 
-        # Поиск (без фильтрации)
-        docs = self.vectordb.similarity_search(query, k=k)
+        # 1. Широкий ретрив кандидатов e5 (bi-encoder)
+        candidates = self.vectordb.similarity_search(query, k=RETRIEVE_K if self.reranker else max(k, TOP_K))
 
-        # Формируем промпт и генерируем ответ
+        # 2. Реранк cross-encoder'ом -> [(doc, score 0..1)] по релевантности
+        if self.reranker is not None and candidates:
+            ranked = self.reranker.rerank(query, candidates, top_k=TOP_K)
+        else:
+            # фолбэк без реранкера: берём топ e5 как есть, скор неизвестен (None)
+            ranked = [(d, None) for d in candidates[:TOP_K]]
+
+        best_score = ranked[0][1] if ranked and ranked[0][1] is not None else None
+
+        # 3. Порог релевантности: если даже лучший кандидат нерелевантен —
+        #    честный отказ БЕЗ вызова LLM (модель не выдумывает по мусорному контексту).
+        if best_score is not None and best_score < RELEVANCE_THRESHOLD:
+            result["answer"] = ABSTAIN_MESSAGE
+            result["sources"] = []
+            return result
+
+        # 4. В промпт — только релевантные чанки (выше порога), минимум один лучший.
+        if best_score is not None:
+            selected = [(d, s) for d, s in ranked if s >= RELEVANCE_THRESHOLD] or [ranked[0]]
+        else:
+            selected = ranked
+
+        docs = [d for d, _ in selected]
         prompt = make_prompt(docs, query)
         answer = self.llm.generate(prompt)
 
-        # Собираем источники
         sources = []
-        for doc in docs:
+        for doc, score in selected:
             sources.append({
                 "source": doc.metadata.get("source", "unknown"),
                 "heading": doc.metadata.get("heading", ""),
-                "content": doc.page_content[:500]  # ограничим длину
+                "content": doc.page_content[:500],
+                "score": round(score, 4) if score is not None else None,
             })
 
         result["answer"] = answer
