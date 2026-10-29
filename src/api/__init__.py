@@ -1,5 +1,5 @@
 """
-API модуль для RAG-системы.
+API module for the RAG system.
 """
 import logging
 from contextlib import asynccontextmanager
@@ -22,44 +22,44 @@ from src.api.schemas import (
     RebuildResponse
 )
 
-# --- Логирование ---
+# --- Logging ---
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# --- Управление жизненным циклом ---
+# --- Lifecycle management ---
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Инициализация при старте, очистка при завершении."""
+    """Initialization on startup, cleanup on shutdown."""
     logger.info("=" * 60)
-    logger.info("Инициализация RAG API...")
-    
+    logger.info("Initializing RAG API...")
+
     try:
         embedder = get_embedder(device=DEVICE)
         init_classifier(embedder)
         processor = RAGProcessor(embedder=embedder, llm_model_path=LLM_MODEL_PATH)
         app.state.processor = processor
-        
-        logger.info("✓ API успешно инициализирован")
-        logger.info(f"  Векторная БД: {'загружена' if processor.vectordb else 'не загружена'}")
-        logger.info(f"  LLM: {'загружена' if processor.llm else 'не загружена'}")
-    except Exception as e:
-        logger.exception("Критическая ошибка при инициализации")
-        raise
-    
-    yield
-    logger.info("Завершение работы API.")
 
-# --- Создаём приложение ---
+        logger.info("✓ API initialized successfully")
+        logger.info(f"  Vector DB: {'loaded' if processor.vectordb else 'not loaded'}")
+        logger.info(f"  LLM: {'loaded' if processor.llm else 'not loaded'}")
+    except Exception as e:
+        logger.exception("Critical error during initialization")
+        raise
+
+    yield
+    logger.info("Shutting down the API.")
+
+# --- Create the application ---
 
 app = FastAPI(
-    title="RAG для ГОСТов",
-    description="API для вопросов по стандартам и ГОСТам",
+    title="RAG for GOST Standards",
+    description="API for questions about standards and GOSTs",
     version="1.0.0",
     lifespan=lifespan
 )
 
-# Добавляем CORS (разрешаем все источники для простоты)
+# Add CORS (allow all origins for simplicity)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -68,13 +68,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- Эндпоинты ---
+# --- Endpoints ---
 
 @app.get("/", tags=["System"])
 async def root():
-    """Корневой эндпоинт с информацией о сервисе."""
+    """Root endpoint with service information."""
     return {
-        "service": "RAG для ГОСТов",
+        "service": "RAG for GOST Standards",
         "version": "1.0.0",
         "docs": "/docs",
         "health": "/health"
@@ -82,7 +82,7 @@ async def root():
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])
 async def health():
-    """Проверка состояния сервиса."""
+    """Service health check."""
     proc = app.state.processor
     return HealthResponse(
         status="ok",
@@ -93,10 +93,10 @@ async def health():
 @app.post("/query", response_model=QueryResponse, tags=["RAG"])
 async def query_endpoint(request: QueryRequest):
     """
-    Основной эндпоинт для RAG-запросов.
-    
-    - **query**: вопрос пользователя
-    - **k**: количество возвращаемых фрагментов (1–10)
+    Main endpoint for RAG queries.
+
+    - **query**: user question
+    - **k**: number of fragments to return (1-10)
     """
     try:
         proc = app.state.processor
@@ -104,7 +104,7 @@ async def query_endpoint(request: QueryRequest):
             query=request.query,
             k=request.k
         )
-        
+
         return QueryResponse(
             query=result["query"],
             intent=result["intent"],
@@ -112,25 +112,25 @@ async def query_endpoint(request: QueryRequest):
             sources=[Source(**s) for s in result.get("sources", [])] if result.get("sources") else None
         )
     except Exception as e:
-        logger.exception("Ошибка при обработке запроса")
+        logger.exception("Error while processing the query")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ошибка обработки запроса: {str(e)}"
+            detail=f"Query processing error: {str(e)}"
         )
 
 @app.post("/upload", response_model=UploadResponse, tags=["Admin"])
 async def upload_file(file: UploadFile = File(...)):
     """
-    Загружает файл .doc или .docx в папку data/.
+    Uploads a .doc or .docx file into the data/ folder.
     """
-    # Проверка расширения
+    # Check the extension
     if not file.filename.lower().endswith(('.doc', '.docx')):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Разрешены только файлы .doc и .docx"
+            detail="Only .doc and .docx files are allowed"
         )
 
-    # Создаём папку data, если её нет
+    # Create the data folder if it does not exist
     data_path = Path(DATA_DIR)
     data_path.mkdir(parents=True, exist_ok=True)
 
@@ -142,50 +142,50 @@ async def upload_file(file: UploadFile = File(...)):
         file_path = data_path / f"{stem}_{counter}{suffix}"
         counter += 1
 
-    # Сохраняем файл
+    # Save the file
     try:
         with file_path.open("wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ошибка сохранения файла: {str(e)}"
+            detail=f"Error saving the file: {str(e)}"
         )
 
     return UploadResponse(
         filename=file_path.name,
         path=str(file_path),
         size=file_path.stat().st_size,
-        message="Файл успешно загружен"
+        message="File uploaded successfully"
     )
 
 
 @app.post("/rebuild", response_model=RebuildResponse, tags=["Admin"])
 async def rebuild_index():
     """
-    Перестраивает векторный индекс по всем .docx файлам из папки data/.
-    После завершения индекс автоматически перезагружается в процессоре.
+    Rebuilds the vector index from all .docx files in the data/ folder.
+    After completion, the index is automatically reloaded in the processor.
     """
     proc = app.state.processor
     if proc is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Процессор ещё не инициализирован"
+            detail="The processor is not initialized yet"
         )
 
     try:
-        # Перестраиваем индекс
+        # Rebuild the index
         chunks_count = proc.rebuild_index(data_folder=DATA_DIR, use_gpu=True)
         return RebuildResponse(
             status="ok",
-            message=f"Индекс перестроен. Создано {chunks_count} чанков.",
+            message=f"Index rebuilt. {chunks_count} chunks created.",
             chunks_count=chunks_count
         )
     except Exception as e:
-        logger.exception("Ошибка при перестроении индекса")
+        logger.exception("Error while rebuilding the index")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ошибка перестроения: {str(e)}"
+            detail=f"Rebuild error: {str(e)}"
         )
 
 __all__ = [

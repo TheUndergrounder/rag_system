@@ -1,16 +1,16 @@
-## ИИ-агент на RAG-системе для работы с ГОСТами
+## AI Agent on a RAG System for Working with GOST Standards
 
-### Технологии
-- LangChain: работа с чанками
-- ChromaDB: векторная база данных
-- Sentence Transformers: для модели эмбеддингов
-- python-docx: парсинг документов
+### Technologies
+- LangChain: chunk handling
+- ChromaDB: vector database
+- Sentence Transformers: for the embeddings model
+- python-docx: document parsing
 
-### Модели
-- `intfloat/multilingual-e5-base` - модель для работы с эмбеддингами
-- `LogisticRegression` (scikit-learn) - модель для классификации запросов (общий или по спецификации)
-- `IlyaGusev/saiga_llama3_8b` - LLM для генерация ответов на основе найденных документов
+### Models
+- `intfloat/multilingual-e5-base` - model for working with embeddings
+- `LogisticRegression` (scikit-learn) - model for classifying queries (general or specification-related)
+- `IlyaGusev/saiga_llama3_8b` - LLM for generating answers based on the retrieved documents
 
-#### скачать/создать модели:
+#### download/create models:
 `python scripts/download_models.py`
 `python scripts/train_classifier.py`

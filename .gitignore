@@ -1,4 +1,4 @@
-# Виртуальное окружение
+# Virtual environment
 .venv/
 venv/
 env/
@@ -24,7 +24,7 @@ build/
 *.swp
 *.swo
 
-# Файлы окружения
+# Environment files
 .env.local
 .env.*.local
 

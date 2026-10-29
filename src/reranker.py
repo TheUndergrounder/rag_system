@@ -1,9 +1,9 @@
 """
-Cross-encoder реранкер для повышения точности ретрива (анти-галлюцинация).
+Cross-encoder reranker for improving retrieval accuracy (anti-hallucination).
 
-e5 (bi-encoder) достаёт кандидатов «широко», а cross-encoder переранжирует их
-по реальной релевантности пары (вопрос, чанк). Это резко поднимает точность
-топ-K и даёт калиброванный скор для порога/отказа.
+e5 (bi-encoder) retrieves candidates "broadly", while the cross-encoder reranks them
+by actual relevance of the (question, chunk) pair. This sharply improves
+top-K precision and provides a calibrated score for the threshold/refusal.
 """
 import logging
 from typing import List, Tuple
@@ -17,12 +17,12 @@ class Reranker:
     def __init__(self, model_name: str, device: str = "cuda", max_length: int = 512):
         from sentence_transformers import CrossEncoder
         self.model = CrossEncoder(model_name, device=device, max_length=max_length)
-        logger.info(f"Реранкер загружен: {model_name} на {device}")
+        logger.info(f"Reranker loaded: {model_name} on {device}")
 
     def rerank(self, query: str, docs: List, top_k: int = 3) -> List[Tuple]:
         """
-        Возвращает [(doc, score 0..1), ...] по убыванию релевантности, топ-K.
-        score — sigmoid от логита cross-encoder, ~1 для релевантных, ~0 для мусора.
+        Returns [(doc, score 0..1), ...] sorted by descending relevance, top-K.
+        score is the sigmoid of the cross-encoder logit, ~1 for relevant, ~0 for junk.
         """
         if not docs:
             return []
@@ -35,7 +35,7 @@ class Reranker:
 
 
 def get_reranker():
-    """Синглтон реранкера. При ошибке загрузки возвращает None (фолбэк на обычный ретрив)."""
+    """Reranker singleton. On load failure returns None (falls back to plain retrieval)."""
     global _reranker
     if _reranker is None:
         from src.config import RERANK_MODEL, DEVICE

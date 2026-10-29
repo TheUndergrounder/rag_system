@@ -1,25 +1,25 @@
 def make_prompt(results, query, max_docs=3, include_scores=False):
     """
-    Форматирует промпт с указанием точных источников для цитирования.
+    Formats a prompt with exact sources for citation.
     """
-    # Обработка результатов с оценками
+    # Process results with scores
     if include_scores and results and isinstance(results[0], tuple):
         docs = [doc for doc, _ in results[:max_docs]]
     else:
         docs = results[:max_docs]
 
     if not docs:
-        return f"""Вопрос: {query}
+        return f"""Question: {query}
 
-К сожалению, не найдено релевантных документов для ответа на ваш вопрос.
-Пожалуйста, переформулируйте запрос."""
+Unfortunately, no relevant documents were found to answer your question.
+Please rephrase your request."""
 
     citations = []
     context_blocks = []
 
     for i, doc in enumerate(docs, 1):
-        source = doc.metadata.get('source', 'неизвестно')
-        heading = doc.metadata.get('heading', 'без раздела')
+        source = doc.metadata.get('source', 'unknown')
+        heading = doc.metadata.get('heading', 'no section')
         doc_type = doc.metadata.get('type', 'text')
 
         citations.append(f"[{i}] {source}: {heading}")
@@ -37,37 +37,37 @@ def make_prompt(results, query, max_docs=3, include_scores=False):
     context = "\n\n".join(context_blocks)
     citations_text = "\n".join(citations)
 
-    # Основной промпт с инструкциями
-    prompt = f"""Ты — эксперт по ГОСТам, стандартам и управлению проектами.
+    # Main prompt with instructions
+    prompt = f"""You are an expert on GOST standards, specifications, and project management.
 
-Ниже приведены документы, которые содержат информацию для ответа на вопрос пользователя.
+Below are the documents that contain information for answering the user's question.
 
 {context}
 
-Вопрос пользователя: {query}
+User question: {query}
 
-Инструкции:
-1. Ответь кратко и по существу (2-4 предложения)
-2. Используй ТОЛЬКО информацию из предоставленных документов
-3. Если в документах нет точного ответа, скажи: "Информация не найдена в предоставленных документах"
-4. Если в документах есть частичный ответ – дай его и чётко укажи, что именно отсутствует.
-5. В конце ответа обязательно укажи источники в формате [номер документа], только номера документов, не пиши "Источник:" или что-то похожее
-6. Не добавляй информацию от себя
-7. НЕ придумывай номера пунктов, разделов, таблиц или дат ГОСТ, которых нет в приведённых документах. Ссылайся только на то, что явно присутствует в тексте выше.
-8. Цитируй [N] ТОЛЬКО те документы, информацию из которых реально использовал в ответе.
+Instructions:
+1. Answer briefly and to the point (2-4 sentences)
+2. Use ONLY the information from the provided documents
+3. If the documents do not contain an exact answer, say: "Information not found in the provided documents"
+4. If the documents contain a partial answer - give it and clearly state what exactly is missing.
+5. At the end of the answer, always list the sources in the format [document number], only document numbers; do not write "Source:" or anything similar
+6. Do not add any information of your own
+7. Do NOT invent clause, section, table, or GOST date numbers that are not present in the provided documents. Refer only to what is explicitly present in the text above.
+8. Cite [N] ONLY those documents whose information you actually used in the answer.
 
-Список доступных источников:
+List of available sources:
 {citations_text}
 
-Ответ:"""
+Answer:"""
 
     return prompt
 
 def get_general_response(query: str) -> str:
-    prompt = f"""Пользователь задал вопрос, не связанный с ГОСТами.
-    Ответь вежливо, объясни, что ты помогаешь только с вопросами по стандартам, и предложи задать конкретный вопрос.
-    
-    Вопрос: {query}
-    
-    Ответ:"""
+    prompt = f"""The user asked a question unrelated to GOST standards.
+    Reply politely, explain that you only help with questions about standards, and suggest asking a specific question.
+
+    Question: {query}
+
+    Answer:"""
     return prompt

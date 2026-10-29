@@ -1,6 +1,6 @@
 """
-Бизнес-логика RAG-обработки запросов.
-Используется как в CLI, так и в API.
+Business logic for RAG query processing.
+Used both in the CLI and in the API.
 """
 import logging
 from typing import List, Dict, Any, Optional
@@ -20,9 +20,9 @@ class RAGProcessor:
     def __init__(self, embedder, llm_model_path, vectordb=None):
         """
         Args:
-            embedder: экземпляр LocalEmbeddings
-            llm_model_path: путь к LLM модели
-            vectordb: загруженная векторная база (если None, будет загружена)
+            embedder: LocalEmbeddings instance
+            llm_model_path: path to the LLM model
+            vectordb: loaded vector database (if None, it will be loaded)
         """
         self.embedder = embedder
         self.llm = LocalLLM(llm_model_path) if llm_model_path else None
@@ -30,21 +30,21 @@ class RAGProcessor:
         self.vectordb = vectordb or self.manager.load()
 
         if self.vectordb is None:
-            logger.warning("Векторная база не загружена. Сначала создайте индекс.")
+            logger.warning("Vector database is not loaded. Create the index first.")
 
-        # Реранкер (cross-encoder) — опционально; если не загрузится, работаем без него.
+        # Reranker (cross-encoder) - optional; if it fails to load, run without it.
         self.reranker = None
         if RERANK_ENABLED:
             try:
                 from src.reranker import get_reranker
                 self.reranker = get_reranker()
             except Exception as e:
-                logger.warning(f"Реранкер не загрузился, работаю без него: {e}")
+                logger.warning(f"Reranker failed to load, running without it: {e}")
 
     def process(self, query: str, k: int = 3) -> Dict[str, Any]:
         """
-        Основной метод обработки запроса.
-        Возвращает словарь с ответом и источниками.
+        Main query processing method.
+        Returns a dict with the answer and sources.
         """
         intent = get_intent(query)
         result = {
@@ -55,36 +55,36 @@ class RAGProcessor:
         }
 
         if intent == "GENERAL":
-            # Раньше отдавали СЫРОЙ промпт get_general_response(query) без генерации —
-            # пользователь видел текст промпта. Теперь прогоняем через модель.
+            # Previously we returned the RAW prompt from get_general_response(query)
+            # without generation - the user saw the prompt text. Now we run it through the model.
             prompt = get_general_response(query)
             result["answer"] = self.llm.generate(prompt) if self.llm else prompt
             return result
 
         if self.vectordb is None:
-            result["answer"] = "Векторная база не загружена. Обратитесь к администратору."
+            result["answer"] = "Vector database is not loaded. Please contact the administrator."
             return result
 
-        # 1. Широкий ретрив кандидатов e5 (bi-encoder)
+        # 1. Broad candidate retrieval with e5 (bi-encoder)
         candidates = self.vectordb.similarity_search(query, k=RETRIEVE_K if self.reranker else max(k, TOP_K))
 
-        # 2. Реранк cross-encoder'ом -> [(doc, score 0..1)] по релевантности
+        # 2. Rerank with the cross-encoder -> [(doc, score 0..1)] by relevance
         if self.reranker is not None and candidates:
             ranked = self.reranker.rerank(query, candidates, top_k=TOP_K)
         else:
-            # фолбэк без реранкера: берём топ e5 как есть, скор неизвестен (None)
+            # Fallback without reranker: take the top e5 results as-is, score unknown (None)
             ranked = [(d, None) for d in candidates[:TOP_K]]
 
         best_score = ranked[0][1] if ranked and ranked[0][1] is not None else None
 
-        # 3. Порог релевантности: если даже лучший кандидат нерелевантен —
-        #    честный отказ БЕЗ вызова LLM (модель не выдумывает по мусорному контексту).
+        # 3. Relevance threshold: if even the best candidate is irrelevant -
+        #    honest refusal WITHOUT calling the LLM (the model doesn't make things up from junk context).
         if best_score is not None and best_score < RELEVANCE_THRESHOLD:
             result["answer"] = ABSTAIN_MESSAGE
             result["sources"] = []
             return result
 
-        # 4. В промпт — только релевантные чанки (выше порога), минимум один лучший.
+        # 4. Into the prompt - only relevant chunks (above the threshold), at least the best one.
         if best_score is not None:
             selected = [(d, s) for d, s in ranked if s >= RELEVANCE_THRESHOLD] or [ranked[0]]
         else:
@@ -109,18 +109,18 @@ class RAGProcessor:
 
     def rebuild_index(self, data_folder: str, use_gpu: bool = False) -> int:
         """
-        Перестраивает векторную базу из всех .docx файлов в data_folder,
-        затем перезагружает её в текущем экземпляре.
-        Возвращает количество созданных чанков.
+        Rebuilds the vector database from all .docx files in data_folder,
+        then reloads it in the current instance.
+        Returns the number of created chunks.
         """
         from src.build_index import build_vector_store
 
-        # Строим индекс
+        # Build the index
         new_db = build_vector_store(folder_path=data_folder, use_gpu=use_gpu)
         if new_db is None:
-            raise RuntimeError("Не удалось построить индекс: нет данных или ошибка парсинга")
+            raise RuntimeError("Failed to build the index: no data or parsing error")
 
-        # Перезагружаем базу в менеджере
+        # Reload the database in the manager
         self.vectordb = new_db
         self.manager.vectordb = new_db
 
@@ -132,5 +132,5 @@ class RAGProcessor:
         return count
 
     def reload_db(self) -> None:
-        """Перезагружает векторную базу из существующей папки."""
+        """Reloads the vector database from the existing folder."""
         self.vectordb = self.manager.load()

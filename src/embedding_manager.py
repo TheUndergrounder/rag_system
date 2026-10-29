@@ -1,5 +1,5 @@
 """
-Менеджер единого экземпляра модели эмбеддингов.
+Singleton manager for the embeddings model.
 """
 import torch
 from typing import Optional
@@ -12,15 +12,15 @@ _embedder: Optional[LocalEmbeddings] = None
 
 def get_embedder(device: Optional[str] = None) -> LocalEmbeddings:
     """
-    Возвращает синглтон эмбеддера.
+    Returns the embedder singleton.
     """
     global _embedder
     if _embedder is None:
         if device is None:
             device = DEVICE
         if device == "cuda" and not torch.cuda.is_available():
-            print("CUDA недоступна, переключаемся на CPU")
+            print("CUDA is unavailable, switching to CPU")
             device = "cpu"
-        print(f"Инициализация эмбеддера на устройстве: {device}")
+        print(f"Initializing embedder on device: {device}")
         _embedder = LocalEmbeddings(MODEL_NAME, device=device)
     return _embedder
