@@ -1,15 +1,15 @@
 """
-Модуль с классом LocalEmbeddings для работы с моделью эмбеддингов.
+Module with the LocalEmbeddings class for working with the embeddings model.
 """
 import torch
 from transformers import AutoTokenizer, AutoModel
 
 
 class LocalEmbeddings:
-    """Обертка для локальной модели с правильной загрузкой"""
+    """Wrapper for a local model with proper loading"""
 
     def __init__(self, model_path, device="cpu"):
-        # Загружаем модель и токенизатор напрямую по указанному пути
+        # Load the model and tokenizer directly from the given path
         self.tokenizer = AutoTokenizer.from_pretrained(
             str(model_path),
             local_files_only=True
@@ -23,7 +23,7 @@ class LocalEmbeddings:
         self.device = device
 
     def encode(self, texts):
-        """Кодирует тексты в векторы (возвращает numpy array)"""
+        """Encodes texts into vectors (returns a numpy array)"""
         if isinstance(texts, str):
             texts = [texts]
 

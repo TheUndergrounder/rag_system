@@ -1,6 +1,6 @@
 """
-Модуль для определения интента запроса (GOST или GENERAL).
-Использует ML-классификатор, обученный на эмбеддингах.
+Module for determining the intent of a query (GOST or GENERAL).
+Uses an ML classifier trained on embeddings.
 """
 import joblib
 
@@ -13,33 +13,33 @@ _embedder = None
 
 def init_classifier(embedder: LocalEmbeddings) -> None:
     """
-    Инициализирует классификатор с переданным эмбеддером.
+    Initializes the classifier with the given embedder.
     """
     global _classifier, _embedder
     _embedder = embedder
 
     if not INTENT_CLASSIFIER_PATH.exists():
         raise FileNotFoundError(
-            f"Классификатор не найден: {INTENT_CLASSIFIER_PATH}. "
-            f"Запустите scripts/train_classifier.py"
+            f"Classifier not found: {INTENT_CLASSIFIER_PATH}. "
+            f"Run scripts/train_classifier.py"
         )
-    print(f"Загрузка классификатора интентов из {INTENT_CLASSIFIER_PATH}...")
+    print(f"Loading intent classifier from {INTENT_CLASSIFIER_PATH}...")
     _classifier = joblib.load(INTENT_CLASSIFIER_PATH)
-    print("Классификатор загружен.")
+    print("Classifier loaded.")
 
 
 def get_intent(text: str) -> str:
     """
-    Определяет интент запроса.
+    Determines the intent of the query.
     """
     if not text or not text.strip():
         return "GENERAL"
 
     if _embedder is None or _classifier is None:
         raise RuntimeError(
-            "Классификатор не инициализирован."
+            "Classifier is not initialized."
         )
 
     vector = _embedder.encode([text])  # (1, dim)
-    prediction = _classifier.predict(vector)[0]  # строка "GOST" или "GENERAL"
+    prediction = _classifier.predict(vector)[0]  # string "GOST" or "GENERAL"
     return prediction

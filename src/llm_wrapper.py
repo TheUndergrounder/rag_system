@@ -6,22 +6,22 @@ from src.config import LLM_MODEL_PATH, LLM_MAX_TOKENS, LLM_TEMPERATURE, LLM_DO_S
 
 class LocalLLM:
     def __init__(self, model_path: str):
-        print(f"Загрузка LLM из: {model_path}")
+        print(f"Loading LLM from: {model_path}")
 
         self.tokenizer = AutoTokenizer.from_pretrained(
             model_path,
             trust_remote_code=True
         )
 
-        # Модель 8B целиком влезает в одну карту — грузим на cuda:0.
-        # device_map="auto"/"sequential" тут не нужны: "auto" виснет на L40 (нет NVLink),
-        # "sequential" не быстрее (карты работают по очереди, не параллельно).
+        # The 8B model fits entirely on a single GPU - load it onto cuda:0.
+        # device_map="auto"/"sequential" are not needed here: "auto" hangs on L40 (no NVLink),
+        # "sequential" is no faster (the GPUs work in turns, not in parallel).
         if torch.cuda.is_available():
-            print(f"Обнаружено {torch.cuda.device_count()} GPU, грузим на cuda:0")
+            print(f"Detected {torch.cuda.device_count()} GPU(s), loading onto cuda:0")
             device_map = {"": 0}
             dtype = torch.float16
         else:
-            print("GPU не обнаружены, используем CPU...")
+            print("No GPUs detected, using CPU...")
             device_map = "cpu"
             dtype = torch.float32
 
@@ -33,23 +33,23 @@ class LocalLLM:
         )
         self.model.eval()
 
-        # Стоп-токены Llama3: eos + <|eot_id|> (конец реплики ассистента).
-        # Без <|eot_id|> модель генерит до max_new_tokens и дописывает лишнее.
+        # Llama3 stop tokens: eos + <|eot_id|> (end of assistant turn).
+        # Without <|eot_id|> the model generates up to max_new_tokens and appends extra text.
         self.terminators = [self.tokenizer.eos_token_id]
         eot = self.tokenizer.convert_tokens_to_ids("<|eot_id|>")
         if isinstance(eot, int) and eot >= 0:
             self.terminators.append(eot)
 
-        print("LLM загружена.")
+        print("LLM loaded.")
 
     def generate(self, prompt: str) -> str:
-        # Оборачиваем в chat-формат Llama3 — иначе модель хуже держит инструкции.
+        # Wrap in Llama3 chat format - otherwise the model follows instructions worse.
         messages = [
             {
                 "role": "system",
-                # Нейтральный системный промпт: специфика (эксперт по ГОСТам / общий вопрос)
-                # приходит уже внутри prompt из make_prompt() либо get_general_response().
-                "content": "Ты — вежливый ассистент. Отвечай на русском языке, кратко и по делу.",
+                # Neutral system prompt: the specifics (GOST expert / general question)
+                # already come inside the prompt from make_prompt() or get_general_response().
+                "content": "You are a polite assistant. Answer briefly and to the point.",
             },
             {"role": "user", "content": prompt},
         ]

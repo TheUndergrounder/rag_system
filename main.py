@@ -3,7 +3,7 @@ import sys
 import logging
 from pathlib import Path
 
-# Настройка логирования
+# Logging setup
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
@@ -18,51 +18,51 @@ from src.embedding_manager import get_embedder
 
 def main():
     try:
-        # 1. Создаём единый эмбеддер
+        # 1. Create a single shared embedder
         embedder = get_embedder(device=DEVICE)
 
-        # 2. Инициализируем классификатор с этим эмбеддером
+        # 2. Initialize the classifier with this embedder
         init_classifier(embedder)
 
-        # 3. Загружаем или создаём базу
+        # 3. Load or create the database
         manager = VectorStoreManager(embedder=embedder)
         vectordb = manager.load()
 
         if vectordb is None:
-            logger.info("База не найдена. Создаём...")
+            logger.info("Database not found. Creating...")
             vectordb = build_vector_store()
             if vectordb is None:
-                logger.error("Не удалось создать базу.")
+                logger.error("Failed to create the database.")
                 return
 
-        # 4. Загружаем LLM
+        # 4. Load the LLM
         from src.config import LLM_MODEL_PATH
-        logger.info("Загрузка LLM...")
+        logger.info("Loading LLM...")
         llm = LocalLLM(LLM_MODEL_PATH)
 
-        # 5. Запрос (для примера)
-        query = "Процесс оптимизации и балансировки портфеля"
-        # query = "Привет, как дела?"  # для теста GENERAL
+        # 5. Query (for example)
+        query = "Portfolio optimization and balancing process"
+        # query = "Hi, how are you?"  # to test GENERAL
 
-        # Определяем интент
+        # Determine the intent
         intent = get_intent(query)
-        logger.info(f"Интент: {intent}")
+        logger.info(f"Intent: {intent}")
 
         if intent == "GENERAL":
             print(get_general_response(query))
             return
 
-        # Поиск
+        # Search
         results = vectordb.similarity_search(query, k=3)
         prompt = make_prompt(results, query)
-        print("\n=== ПРОМПТ ===\n", prompt)
+        print("\n=== PROMPT ===\n", prompt)
 
-        # Генерация ответа
+        # Generate the answer
         #answer = llm.generate(prompt)
-        #print("\n=== ОТВЕТ LLM ===\n", answer)
+        #print("\n=== LLM ANSWER ===\n", answer)
 
     except Exception as e:
-        logger.exception("Критическая ошибка в main")
+        logger.exception("Critical error in main")
         sys.exit(1)
 
 

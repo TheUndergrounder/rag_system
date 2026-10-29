@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Скрипт запуска FastAPI-сервера.
+Script for launching the FastAPI server.
 """
 import uvicorn
 

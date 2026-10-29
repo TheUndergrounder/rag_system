@@ -6,14 +6,14 @@ models_dir = Path(__file__).parent.parent / "models"
 
 
 def download_embedding_model(force=False):
-    """Скачивает модель для эмбеддингов"""
+    """Downloads the embeddings model"""
     local_dir = models_dir / "multilingual-e5-base"
 
     if local_dir.exists() and not force:
-        print("Модель эмбеддингов уже существует. Используйте --force для перезагрузки.")
+        print("Embeddings model already exists. Use --force to re-download.")
         return
 
-    print("Скачивание модели эмбеддингов (intfloat/multilingual-e5-base)...")
+    print("Downloading the embeddings model (intfloat/multilingual-e5-base)...")
     snapshot_download(
         repo_id="intfloat/multilingual-e5-base",
         local_dir=str(local_dir),
@@ -21,18 +21,18 @@ def download_embedding_model(force=False):
         ignore_patterns=["*.onnx", "*.openvino*", "*.eval_results/*"],
         resume_download=True
     )
-    print("Модель эмбеддингов скачана")
+    print("Embeddings model downloaded")
 
 
 def download_llm_model(force=False):
-    """Скачивает LLM модель"""
+    """Downloads the LLM model"""
     local_dir = models_dir / "saiga_llama3_8b"
 
     if local_dir.exists() and not force:
-        print("LLM модель уже существует. Используйте --force для перезагрузки.")
+        print("LLM model already exists. Use --force to re-download.")
         return
 
-    print("Скачивание LLM модели (IlyaGusev/saiga_llama3_8b)...")
+    print("Downloading the LLM model (IlyaGusev/saiga_llama3_8b)...")
     snapshot_download(
         repo_id="IlyaGusev/saiga_llama3_8b",
         local_dir=str(local_dir),
@@ -40,14 +40,14 @@ def download_llm_model(force=False):
         ignore_patterns=["*.onnx", "*.openvino*", "*.eval_results/*"],
         resume_download=True
     )
-    print("LLM модель скачана!")
+    print("LLM model downloaded!")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--force", action="store_true", help="Перезаписать модели")
+    parser.add_argument("--force", action="store_true", help="Overwrite the models")
     parser.add_argument("--model", choices=["embedding", "llm", "all"], default="all",
-                        help="Какую модель скачать")
+                        help="Which model to download")
     args = parser.parse_args()
 
     models_dir.mkdir(parents=True, exist_ok=True)
@@ -58,4 +58,4 @@ if __name__ == "__main__":
     if args.model in ["llm", "all"]:
         download_llm_model(args.force)
 
-    print("\nГотово")
+    print("\nDone")

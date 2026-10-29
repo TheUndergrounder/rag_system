@@ -6,45 +6,45 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.parser import DocxParser
 from src.database import VectorStoreManager
 from src.config import DATA_DIR, DB_DIR
-from src.embedding_manager import get_embedder  
+from src.embedding_manager import get_embedder
 
 
 def build_vector_store(folder_path='./data', use_gpu=False):
     """
-    Строит векторную базу из всех DOCX файлов в указанной папке.
+    Builds a vector database from all DOCX files in the given folder.
     """
     folder = Path(folder_path)
     if not folder.exists():
-        raise FileNotFoundError(f"Папки {folder_path} не существует")
-    
+        raise FileNotFoundError(f"Folder {folder_path} does not exist")
+
     files = list(folder.glob("**/*.docx"))
     if not files:
-        print(f"В папке {folder_path} не найдено .docx файлов")
+        print(f"No .docx files found in folder {folder_path}")
         return None
-    
-    print(f"Найдено {len(files)} файлов")
-    
+
+    print(f"Found {len(files)} files")
+
     parser = DocxParser()
     all_elements = []
-    
+
     for file_path in files:
         try:
-            print(f"Парсинг: {file_path.name}")
+            print(f"Parsing: {file_path.name}")
             elements = parser.process_docx(str(file_path))
             all_elements.extend(elements)
         except Exception as e:
-            print(f"Ошибка: {e}")
-    
+            print(f"Error: {e}")
+
     if not all_elements:
-        print("Не удалось извлечь ни одного элемента из документов")
+        print("Failed to extract a single element from the documents")
         return None
-    
-    print(f"\nВсего извлечено: {len(all_elements)} элементов")
-    
-    # Используем синглтон эмбеддера
+
+    print(f"\nTotal extracted: {len(all_elements)} elements")
+
+    # Use the embedder singleton
     embedder = get_embedder()
     store_manager = VectorStoreManager(embedder=embedder)
-    print('Модель эмбеддингов инициализирована')
+    print('Embeddings model initialized')
     vector_db = store_manager.create_store(all_elements)
     return vector_db
 
