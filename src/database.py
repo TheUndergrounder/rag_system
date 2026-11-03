@@ -20,11 +20,11 @@ class VectorStoreManager:
 
         class EmbeddingsWrapper(Embeddings):
             def embed_documents(self, texts):
-                prefixed_texts = [f"passage: {t}" for t in texts]
-                return embedder.encode(prefixed_texts).tolist()
+                return embedder.encode(texts).tolist()
 
             def embed_query(self, text):
-                return embedder.encode([f"query: {text}"])[0].tolist()
+                instruction = "Represent this sentence for searching relevant passages: "
+                return embedder.encode([instruction + text])[0].tolist()
 
         self.embeddings = EmbeddingsWrapper()
 

@@ -38,34 +38,34 @@ Please rephrase your request."""
     citations_text = "\n".join(citations)
 
     # Main prompt with instructions
-    prompt = f"""You are an expert on GOST standards, specifications, and project management.
+    prompt = f"""You are an expert on university admissions and international student programs.
 
-Below are the documents that contain information for answering the user's question.
+    Below are documents that contain information to answer the user's question.
 
-{context}
+    {context}
 
-User question: {query}
+    User's question: {query}
 
-Instructions:
-1. Answer briefly and to the point (2-4 sentences)
-2. Use ONLY the information from the provided documents
-3. If the documents do not contain an exact answer, say: "Information not found in the provided documents"
-4. If the documents contain a partial answer - give it and clearly state what exactly is missing.
-5. At the end of the answer, always list the sources in the format [document number], only document numbers; do not write "Source:" or anything similar
-6. Do not add any information of your own
-7. Do NOT invent clause, section, table, or GOST date numbers that are not present in the provided documents. Refer only to what is explicitly present in the text above.
-8. Cite [N] ONLY those documents whose information you actually used in the answer.
+    Instructions:
+    1. Answer concisely and to the point (2-4 sentences).
+    2. Use ONLY the information from the provided documents.
+    3. If the documents do not contain an exact answer, say: "The information was not found in the provided documents."
+    4. If there is a partial answer, provide it and clearly state what is missing.
+    5. At the end of the answer, cite sources in the format [document number], only the numbers, do not write "Source:" or similar.
+    6. Do not add information on your own.
+    7. Do NOT invent deadlines, fees, program names, or requirements that are not present in the documents above. Reference only what is explicitly present in the text.
+    8. Cite [N] ONLY for documents whose information you actually used in the answer.
 
-List of available sources:
-{citations_text}
+    Available sources:
+    {citations_text}
 
-Answer:"""
+    Answer:"""
 
     return prompt
 
 def get_general_response(query: str) -> str:
-    prompt = f"""The user asked a question unrelated to GOST standards.
-    Reply politely, explain that you only help with questions about standards, and suggest asking a specific question.
+    prompt = f"""The user asked a question that is not related to university admissions.
+    Respond politely, explain that you only help with questions about admissions to Beijing Institute of Technology, and suggest asking a specific question.
 
     Question: {query}
 

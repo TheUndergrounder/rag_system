@@ -15,12 +15,12 @@ DATA_DIR_CLASS = os.getenv("DATA_DIR_CLASS", str(PROJECT_ROOT / "src"))
 
 # Embedding models
 EMBEDDING_MODEL_PATH = Path(os.getenv("EMBEDDING_MODEL_PATH",
-                                      str(PROJECT_ROOT / "models" / "multilingual-e5-base")))
+                                      str(PROJECT_ROOT / "models" / "bge-base-en-v1.5")))
 MODEL_NAME = str(EMBEDDING_MODEL_PATH.resolve())
 
 # LLM
 LLM_MODEL_PATH = Path(os.getenv("LLM_MODEL_PATH",
-                                str(PROJECT_ROOT / "models" / "saiga_llama3_8b")))
+                                str(PROJECT_ROOT / "models" / "Llama-3.2-3B-Instruct")))
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", 512))
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", 0.1))
 LLM_DO_SAMPLE = os.getenv("LLM_DO_SAMPLE", "False").lower() in ("true", "1", "t")
@@ -48,6 +48,6 @@ TOP_K = int(os.getenv("TOP_K", 3))              # how many chunks go into the pr
 RELEVANCE_THRESHOLD = float(os.getenv("RELEVANCE_THRESHOLD", 0.52))
 ABSTAIN_MESSAGE = os.getenv(
     "ABSTAIN_MESSAGE",
-    "The available GOST standards do not contain information to answer this question precisely. "
-    "Please rephrase the question or check whether the topic is covered by the loaded standards."
+    "The available admission documents do not contain information to answer this question accurately. "
+    "Please rephrase your question or check whether the topic is covered by the loaded documents."
 )

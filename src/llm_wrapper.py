@@ -23,7 +23,7 @@ class LocalLLM:
         else:
             print("No GPUs detected, using CPU...")
             device_map = "cpu"
-            dtype = torch.float32
+            dtype = torch.bfloat32
 
         self.model = AutoModelForCausalLM.from_pretrained(
             model_path,
