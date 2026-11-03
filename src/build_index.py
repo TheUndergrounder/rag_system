@@ -3,34 +3,38 @@ import sys
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.parser import DocxParser
+from src.parser import Parser
 from src.database import VectorStoreManager
 from src.config import DATA_DIR, DB_DIR
 from src.embedding_manager import get_embedder
 
 
 def build_vector_store(folder_path='./data', use_gpu=False):
-    """
-    Builds a vector database from all DOCX files in the given folder.
-    """
+
     folder = Path(folder_path)
     if not folder.exists():
         raise FileNotFoundError(f"Folder {folder_path} does not exist")
 
-    files = list(folder.glob("**/*.docx"))
+    supported_extensions = {".docx", ".md", ".txt"}
+    files = sorted(
+        p for p in folder.glob("**/*")
+        if p.is_file()
+        and p.suffix.lower() in supported_extensions
+        and not p.name.startswith("~$")  # skip temporary Word lock files
+    )
     if not files:
-        print(f"No .docx files found in folder {folder_path}")
+        print(f"No supported files (.docx, .md, .txt) found in folder {folder_path}")
         return None
 
     print(f"Found {len(files)} files")
 
-    parser = DocxParser()
+    parser = Parser()
     all_elements = []
 
     for file_path in files:
         try:
             print(f"Parsing: {file_path.name}")
-            elements = parser.process_docx(str(file_path))
+            elements = parser.process_files(str(file_path))  # CHANGED: was process_docx
             all_elements.extend(elements)
         except Exception as e:
             print(f"Error: {e}")
@@ -41,7 +45,6 @@ def build_vector_store(folder_path='./data', use_gpu=False):
 
     print(f"\nTotal extracted: {len(all_elements)} elements")
 
-    # Use the embedder singleton
     embedder = get_embedder()
     store_manager = VectorStoreManager(embedder=embedder)
     print('Embeddings model initialized')
