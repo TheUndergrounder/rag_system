@@ -11,10 +11,11 @@ python-docx
 sentence-transformers
 langchain-huggingface
 joblib
-transformers>=4.43.0
+transformers
 accelerate
 torch
 python-multipart
 ragas
 sentencepiece
 fastapi
+llama-cpp-python
