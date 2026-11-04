@@ -118,6 +118,31 @@ async def query_endpoint(request: QueryRequest):
             detail=f"Query processing error: {str(e)}"
         )
 
+@app.get("/download/{filename}", tags=["Documents"])
+async def download_document(filename: str):
+    """
+    Returns the original document by its filename.
+    """
+    # Path traversal protection
+    if "/" in filename or "\\" in filename or ".." in filename:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid filename",
+        )
+
+    file_path = Path(DATA_DIR) / filename
+    if not file_path.exists() or not file_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"File {filename} not found",
+        )
+
+    return FileResponse(
+        path=file_path,
+        filename=filename,
+        media_type="application/octet-stream",
+    )
+
 @app.post("/upload", response_model=UploadResponse, tags=["Admin"])
 async def upload_file(file: UploadFile = File(...)):
     """
