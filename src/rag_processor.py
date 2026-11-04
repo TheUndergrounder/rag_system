@@ -41,6 +41,13 @@ class RAGProcessor:
             except Exception as e:
                 logger.warning(f"Reranker failed to load, running without it: {e}")
 
+    @staticmethod
+    def _build_download_url(filename: str) -> Optional[str]:
+        """Returns the API download URL for a source document."""
+        if not filename or filename == "unknown":
+            return None
+        return f"/download/{filename}"
+
     def process(self, query: str, k: int = 3) -> Dict[str, Any]:
         """
         Main query processing method.
@@ -96,11 +103,13 @@ class RAGProcessor:
 
         sources = []
         for doc, score in selected:
+            source_name = doc.metadata.get("source", "unknown")
             sources.append({
-                "source": doc.metadata.get("source", "unknown"),
+                "source": source_name,
                 "heading": doc.metadata.get("heading", ""),
                 "content": doc.page_content[:500],
                 "score": round(score, 4) if score is not None else None,
+                "download_url": self._build_download_url(source_name),
             })
 
         result["answer"] = answer

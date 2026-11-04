@@ -13,41 +13,55 @@ DATA_DIR = os.getenv("DATA_DIR", str(PROJECT_ROOT / "data"))
 DB_DIR = os.getenv("DB_DIR", str(PROJECT_ROOT / "chroma_db"))
 DATA_DIR_CLASS = os.getenv("DATA_DIR_CLASS", str(PROJECT_ROOT / "src"))
 
-# Embedding models
-EMBEDDING_MODEL_PATH = Path(os.getenv("EMBEDDING_MODEL_PATH",
-                                      str(PROJECT_ROOT / "models" / "multilingual-e5-base")))
+# Embedding model
+EMBEDDING_MODEL_PATH = Path(os.getenv(
+    "EMBEDDING_MODEL_PATH",
+    str(PROJECT_ROOT / "models" / "bge-base-en-v1.5")
+))
 MODEL_NAME = str(EMBEDDING_MODEL_PATH.resolve())
 
-# LLM
-LLM_MODEL_PATH = Path(os.getenv("LLM_MODEL_PATH",
-                                str(PROJECT_ROOT / "models" / "saiga_llama3_8b")))
+# LLM (GGUF)
+LLM_MODEL_PATH = Path(os.getenv(
+    "LLM_MODEL_PATH",
+    str(PROJECT_ROOT / "models" / "qwen2.5-3b-instruct-q4_k_m.gguf")
+))
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", 512))
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", 0.1))
-LLM_DO_SAMPLE = os.getenv("LLM_DO_SAMPLE", "False").lower() in ("true", "1", "t")
 
-# Classifier
-INTENT_CLASSIFIER_PATH = Path(os.getenv("INTENT_CLASSIFIER_PATH",
-                                        str(PROJECT_ROOT / "src" / "models" / "intent_classifier.joblib")))
+# --- llama-cpp-python parameters ---
+# n_ctx: context window size in tokens. 4096 is enough for 3-7 chunks of 1000 chars each.
+LLM_N_CTX = int(os.getenv("LLM_N_CTX", 4096))
+# n_threads: number of CPU threads. Recommended to set to the number of physical cores.
+LLM_N_THREADS = int(os.getenv("LLM_N_THREADS", os.cpu_count() or 4))
+# n_gpu_layers: 0 = fully CPU (default for this setup). If GPU becomes available later,
+# set to -1 (all layers) or a positive number (how many layers to offload).
+LLM_N_GPU_LAYERS = int(os.getenv("LLM_N_GPU_LAYERS", 0))
 
-# Common settings
+# Intent classifier
+INTENT_CLASSIFIER_PATH = Path(os.getenv(
+    "INTENT_CLASSIFIER_PATH",
+    str(PROJECT_ROOT / "src" / "models" / "intent_classifier.joblib")
+))
+
+# Chunking settings
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 300
 
-# Device (CPU/GPU)
-DEVICE = os.getenv("DEVICE", "cuda")
+# Device for embeddings / reranker (does not affect LLM in llama-cpp-python)
+DEVICE = os.getenv("DEVICE", "cpu")
 
-# --- Retrieval quality / anti-hallucination ---
-# Reranker: broad e5 retrieval -> cross-encoder reranks -> top-K.
+# --- Retrieval / anti-hallucination ---
 RERANK_ENABLED = os.getenv("RERANK_ENABLED", "True").lower() in ("true", "1", "t")
-RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
-RETRIEVE_K = int(os.getenv("RETRIEVE_K", 20))   # how many candidates e5 retrieves before reranking
-TOP_K = int(os.getenv("TOP_K", 3))              # how many chunks go into the prompt after reranking
-# Relevance threshold (reranker sigmoid score 0..1): if the best candidate is below it,
-# return an honest refusal WITHOUT calling the LLM (don't let the model make things up from irrelevant context).
-# Calibrated on bge-reranker-v2-m3 + this corpus: relevant >=0.6, junk ~0.50.
+# Local path to the reranker (downloaded via scripts/download_models.py)
+RERANK_MODEL = os.getenv(
+    "RERANK_MODEL",
+    str(PROJECT_ROOT / "models" / "bge-reranker-v2-m3")
+)
+RETRIEVE_K = int(os.getenv("RETRIEVE_K", 20))
+TOP_K = int(os.getenv("TOP_K", 3))
 RELEVANCE_THRESHOLD = float(os.getenv("RELEVANCE_THRESHOLD", 0.52))
 ABSTAIN_MESSAGE = os.getenv(
     "ABSTAIN_MESSAGE",
-    "The available GOST standards do not contain information to answer this question precisely. "
-    "Please rephrase the question or check whether the topic is covered by the loaded standards."
+    "The available admission documents do not contain information to answer this question accurately. "
+    "Please rephrase your question or check whether the topic is covered by the loaded documents."
 )

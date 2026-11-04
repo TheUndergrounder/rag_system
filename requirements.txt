@@ -18,3 +18,7 @@ python-multipart
 ragas
 sentencepiece
 fastapi
+llama-cpp-python
+httpx
+typing
+pydantic
