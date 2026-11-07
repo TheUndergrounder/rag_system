@@ -9,13 +9,14 @@ from src.config import DATA_DIR, DB_DIR
 from src.embedding_manager import get_embedder
 
 
-def build_vector_store(folder_path='./data', use_gpu=False):
+def build_vector_store(folder_path='./data', use_gpu=False, *, pdf_options=None):
+    """Index supported files with the given conversion options for all PDFs."""
 
     folder = Path(folder_path)
     if not folder.exists():
         raise FileNotFoundError(f"Folder {folder_path} does not exist")
 
-    supported_extensions = {".docx", ".md", ".txt"}
+    supported_extensions = {".docx", ".md", ".pdf", ".txt"}
     files = sorted(
         p for p in folder.glob("**/*")
         if p.is_file()
@@ -23,7 +24,7 @@ def build_vector_store(folder_path='./data', use_gpu=False):
         and not p.name.startswith("~$")  # skip temporary Word lock files
     )
     if not files:
-        print(f"No supported files (.docx, .md, .txt) found in folder {folder_path}")
+        print(f"No supported files (.docx, .md, .pdf, .txt) found in folder {folder_path}")
         return None
 
     print(f"Found {len(files)} files")
@@ -34,7 +35,7 @@ def build_vector_store(folder_path='./data', use_gpu=False):
     for file_path in files:
         try:
             print(f"Parsing: {file_path.name}")
-            elements = parser.process_files(str(file_path))  # CHANGED: was process_docx
+            elements = parser.process_files(str(file_path), pdf_options=pdf_options)
             all_elements.extend(elements)
         except Exception as e:
             print(f"Error: {e}")

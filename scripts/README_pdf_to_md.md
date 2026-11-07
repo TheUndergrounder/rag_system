@@ -1,6 +1,27 @@
 # PDF to Markdown
 
-The pdf_to_md.py script extracts text and tables from a local PDF and writes UTF-8 Markdown. Existing Markdown documents, the index, and RAG settings are unchanged. Python callers can also use convert_pdf(). Python 3.10 or newer is required; a separate Python 3.11 or 3.12 environment is recommended for Docling/OCR.
+The `pdf_to_md.py` script extracts text and tables from a local PDF and writes UTF-8 Markdown. The indexer uses the same converter in memory through `convert_pdf()`. Python 3.10 or newer is required. A separate Python 3.11 or 3.12 environment is recommended for Docling and OCR.
+
+## Index PDFs directly
+
+Run the following from the repository root in the project environment to index PDFs with a text layer.
+
+```powershell
+python -m pip install -r requirements-pdf.txt
+python -m src.build_index
+```
+
+The indexer searches `data/` and its subfolders. It uses `pdfplumber` by default, passes the converted Markdown to the shared parser, and keeps the PDF filename in the chunk metadata. Conversion during indexing creates no Markdown or JSON files. If the folder contains both a PDF and its exported Markdown, the indexer processes both as separate sources.
+
+For scans, install `requirements-pdf-ocr.txt` in the indexing environment and call the indexer with Docling and forced OCR. Docling uses RapidOCR in English by default.
+
+```python
+from src.build_index import build_vector_store
+
+build_vector_store(folder_path="data", pdf_options={"engine": "docling", "ocr": "force"})
+```
+
+The options apply to every PDF in the selected folder. Direct indexing uses fresh conversion output. To include manual corrections, index the reviewed Markdown from the standalone converter.
 
 ## PDFs with a text layer
 

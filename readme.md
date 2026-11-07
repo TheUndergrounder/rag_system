@@ -20,7 +20,8 @@ python scripts/download_models.py
 python scripts/train_classifier.py
 ```
 
-## PDF to Markdown
+## PDF ingestion and conversion
 
-For standalone text/table conversion and optional local OCR, see
-[the PDF conversion guide](scripts/README_pdf_to_md.md).
+The indexer accepts PDFs and converts their text and tables to Markdown in memory
+before parsing and chunking. See [the PDF conversion guide](scripts/README_pdf_to_md.md)
+for installation, indexing scans with local OCR, and exporting Markdown for review.
