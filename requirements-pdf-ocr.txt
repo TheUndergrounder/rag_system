@@ -1,0 +1,5 @@
+-r requirements-pdf.txt
+# Optional local layout/table models and English OCR. Downloads models on first use.
+docling>=2.148,<3
+rapidocr>=3.10,<4
+onnxruntime>=1.23.2,<2

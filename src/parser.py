@@ -1,5 +1,6 @@
 import os
 import re
+from pathlib import Path
 
 from docx import Document
 from docx.text.paragraph import Paragraph
@@ -84,6 +85,17 @@ class Parser:
         with open(md_path, encoding="utf-8") as f:
             lines = f.read().splitlines()
 
+        return self._process_markdown(lines, filename)
+
+    def process_pdf(self, pdf_path, **conversion_options) -> list[LangchainDocument]:
+        """Convert a PDF and parse the resulting Markdown in memory."""
+        from scripts.pdf_to_md import convert_pdf
+
+        path = Path(pdf_path)
+        result = convert_pdf(path, **conversion_options)
+        return self._process_markdown(result.markdown.splitlines(), path.name)
+
+    def _process_markdown(self, lines: list[str], filename: str) -> list[LangchainDocument]:
         extracted_docs = []
         current_heading = "Introduction"
         heading_path = {}
@@ -141,11 +153,13 @@ class Parser:
         flush()
         return extracted_docs
 
-    def process_files(self, path) -> list[LangchainDocument]:
-        """Chooses the right parser by file extension."""
+    def process_files(self, path, *, pdf_options=None) -> list[LangchainDocument]:
+        """Choose the parser by extension and apply conversion options to PDFs."""
         ext = os.path.splitext(path)[1].lower()
         if ext == ".docx":
             return self.process_docx(path)
         elif ext in (".md", ".txt"):
             return self.process_md(path)
+        elif ext == ".pdf":
+            return self.process_pdf(path, **(pdf_options or {}))
         raise ValueError(f"Unsupported file type: {path}")

@@ -38,3 +38,6 @@ models/
 *.pb
 
 chroma_db/
+
+# Local PDF conversion tests
+/tests/test_pdf_to_md.py
