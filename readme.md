@@ -119,41 +119,8 @@ happens in `data/` first and falls back to the API's `/download/` endpoint.
 
 The memory module is `src/memory.py` (async, `redis.asyncio`). Redis is optional at runtime: if it is down, the API keeps working without memory.
 
-## Troubleshooting
-
-- **Веб-клиент пишет `RAG API вернул ошибку (503):` с пустым телом.** Это системный прокси (Clash / v2ray / VPN): он прописан в настройках Windows, и `httpx` по умолчанию отправляет через него даже запрос к `127.0.0.1`, а прокси не умеет работать с loopback и отвечает `503`. Клиент к локальному API создаётся с `trust_env=False` ([local_site/web_app.py](local_site/web_app.py)), поэтому после обновления кода проблема не воспроизводится. Проверить прокси:
-  `Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' | Select-Object ProxyEnable, ProxyServer`.
-- **`Не удалось подключиться к RAG API на порту 8000`.** API не запущен или ещё грузит модели (старт ~1 минута).
-- **Redis недоступен.** `/health` вернёт `"redis_connected": false`, а ответы продолжают работать без истории диалога.
-
 ## Testing
 
 ```bash
 .venv\Scripts\python.exe -m pytest tests/test_memory.py -q
-```
-
-## Project structure
-
-```
-rag_system/
-├── data/                    # source documents (.md / .docx)
-├── models/                  # downloaded models
-├── chroma_db/               # ChromaDB vector store
-├── src/
-│   ├── api/                 # FastAPI app + schemas
-│   ├── memory.py            # Redis memory layer
-│   ├── rag_processor.py     # query processing (retrieval + rerank + LLM)
-│   ├── search.py            # prompt builders
-│   ├── llm_wrapper.py       # llama-cpp wrapper
-│   ├── embeddings.py        # local embedding model
-│   ├── embedding_manager.py # embedding singleton
-│   ├── reranker.py          # cross-encoder reranker
-│   ├── intent_classifier.py # intent classification
-│   ├── database.py          # ChromaDB vector store manager
-│   └── config.py            # settings (env-driven)
-├── scripts/                 # download_models, train_classifier, evaluate
-├── local_site/web_app.py    # LAN chat client (port 8080)
-├── tests/test_memory.py     # memory smoke tests
-├── run_api.py               # API entry point (port 8000)
-└── requirements.txt
 ```

@@ -1,0 +1,2 @@
+# Standalone PDF conversion; installing the RAG/LLM dependencies is unnecessary.
+pdfplumber>=0.11.9,<0.12
