@@ -65,3 +65,15 @@ ABSTAIN_MESSAGE = os.getenv(
     "The available admission documents do not contain information to answer this question accurately. "
     "Please rephrase your question or check whether the topic is covered by the loaded documents."
 )
+
+# --- Redis memory ---
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+# Session history expiry in seconds; 0 = no expiry.
+REDIS_SESSION_TTL = int(os.getenv("REDIS_SESSION_TTL", 86400))
+# Maximum number of turns kept per session.
+REDIS_HISTORY_LIMIT = int(os.getenv("REDIS_HISTORY_LIMIT", 20))
+# Long-term fact expiry in seconds; 0 = persistent.
+REDIS_FACT_TTL = int(os.getenv("REDIS_FACT_TTL", 0))
+# Socket connect/read timeout in seconds. Keeps a hung Redis from stalling a
+# request: the API degrades to a memory-less answer instead.
+REDIS_TIMEOUT = float(os.getenv("REDIS_TIMEOUT", 2.0))

@@ -22,3 +22,6 @@ llama-cpp-python
 httpx
 typing
 pydantic
+redis>=5.0,<7
+fakeredis>=2.26
+pytest>=8.0

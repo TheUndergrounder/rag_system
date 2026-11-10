@@ -8,10 +8,12 @@ import shutil
 
 from fastapi import File, UploadFile, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
-from src.config import LLM_MODEL_PATH, DEVICE, DATA_DIR
+from src.config import LLM_MODEL_PATH, DEVICE, DATA_DIR, REDIS_HISTORY_LIMIT
 from src.embedding_manager import get_embedder
 from src.intent_classifier import init_classifier
+from src.memory import close_client, get_history, ping_memory, save_turn
 from src.rag_processor import RAGProcessor
 from src.api.schemas import (
     QueryRequest,
@@ -48,7 +50,12 @@ async def lifespan(app: FastAPI):
         raise
 
     yield
+
     logger.info("Shutting down the API.")
+    try:
+        await close_client()
+    except Exception as e:
+        logger.warning("Failed to close the Redis client cleanly: %s", e)
 
 # --- Create the application ---
 
@@ -87,7 +94,8 @@ async def health():
     return HealthResponse(
         status="ok",
         db_loaded=proc.vectordb is not None,
-        llm_loaded=proc.llm is not None
+        llm_loaded=proc.llm is not None,
+        redis_connected=await ping_memory(),
     )
 
 @app.post("/query", response_model=QueryResponse, tags=["RAG"])
@@ -97,13 +105,32 @@ async def query_endpoint(request: QueryRequest):
 
     - **query**: user question
     - **k**: number of fragments to return (1-10)
+    - **session_id**: optional dialogue session id (memory)
     """
+    session_id = request.session_id or "default"
+
+    # Load dialogue history. Redis is optional: a down/missing Redis must never
+    # break the endpoint, so any failure degrades to a memory-less answer.
+    history = []
+    try:
+        history = await get_history(session_id, limit=REDIS_HISTORY_LIMIT)
+    except Exception as e:
+        logger.warning("Memory unavailable, continuing without history: %s", e)
+
     try:
         proc = app.state.processor
         result = proc.process(
             query=request.query,
-            k=request.k
+            k=request.k,
+            history=history
         )
+
+        # Persist this turn. Same rule as above: memory failures are non-fatal.
+        try:
+            await save_turn(session_id, "user", request.query)
+            await save_turn(session_id, "assistant", result["answer"])
+        except Exception as e:
+            logger.warning("Memory unavailable, turn not saved: %s", e)
 
         return QueryResponse(
             query=result["query"],

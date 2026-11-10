@@ -9,6 +9,9 @@ class QueryRequest(BaseModel):
     """Request to the RAG system."""
     query: str = Field(..., description="User query text")
     k: int = Field(3, ge=1, le=10, description="Number of returned fragments")
+    session_id: Optional[str] = Field(
+        None, description="Optional session id for dialogue memory"
+    )
 
 
 class Source(BaseModel):
@@ -37,6 +40,9 @@ class HealthResponse(BaseModel):
     status: str = Field(..., description="Service status (ok/error)")
     db_loaded: bool = Field(..., description="Whether the vector DB is loaded")
     llm_loaded: bool = Field(..., description="Whether the LLM is loaded")
+    redis_connected: bool = Field(
+        False, description="Whether the Redis memory layer is reachable"
+    )
 
 
 class UploadResponse(BaseModel):

@@ -48,11 +48,35 @@ class RAGProcessor:
             return None
         return f"/download/{filename}"
 
-    def process(self, query: str, k: int = 3) -> Dict[str, Any]:
+    @staticmethod
+    def _format_history(history: Optional[List[dict]]) -> str:
+        """
+        Formats dialogue history into a plain-text "Conversation history"
+        block with User:/Assistant: lines. Returns an empty string when the
+        history is None or empty, leaving the prompt unchanged.
+        """
+        if not history:
+            return ""
+        lines = ["Conversation history:"]
+        for item in history:
+            role = str(item.get("role", "")).strip().lower()
+            content = item.get("content", "")
+            if role == "user":
+                lines.append(f"User: {content}")
+            elif role == "assistant":
+                lines.append(f"Assistant: {content}")
+        if len(lines) == 1:
+            return ""
+        return "\n".join(lines) + "\n\n"
+
+    def process(self, query: str, k: int = 3,
+                history: Optional[List[dict]] = None) -> Dict[str, Any]:
         """
         Main query processing method.
         Returns a dict with the answer and sources.
         """
+        history_block = self._format_history(history)
+
         intent = get_intent(query)
         result = {
             "query": query,
@@ -65,6 +89,7 @@ class RAGProcessor:
             # Previously we returned the RAW prompt from get_general_response(query)
             # without generation - the user saw the prompt text. Now we run it through the model.
             prompt = get_general_response(query)
+            prompt = history_block + prompt
             result["answer"] = self.llm.generate(prompt) if self.llm else prompt
             return result
 
@@ -98,7 +123,7 @@ class RAGProcessor:
             selected = ranked
 
         docs = [d for d, _ in selected]
-        prompt = make_prompt(docs, query)
+        prompt = history_block + make_prompt(docs, query)
         answer = self.llm.generate(prompt)
 
         sources = []
