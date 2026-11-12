@@ -119,6 +119,45 @@ happens in `data/` first and falls back to the API's `/download/` endpoint.
 
 The memory module is `src/memory.py` (async, `redis.asyncio`). Redis is optional at runtime: if it is down, the API keeps working without memory.
 
+## Logging
+
+The query pipeline writes plain single-line records to `logs/rag_pipeline.log`
+(rotated at 10 MB, 5 files kept):
+
+```text
+2026-11-12 17:05:18.123 INFO    [session=ui-check-2 req=6f2b1c9a] request start query="How much is the application fee?" k=3 history=2
+2026-11-12 17:05:18.160 INFO    [session=ui-check-2 req=6f2b1c9a] intent ADMISSION intent_ms=35.0
+2026-11-12 17:05:19.640 INFO    [session=ui-check-2 req=6f2b1c9a] retrieval model=bge-base-en-v1.5 candidates=20 retrieve_ms=1475.0
+2026-11-12 17:05:19.641 INFO    [session=ui-check-2 req=6f2b1c9a] retrieved chunk rank=1 source=01_Undergraduate_Admission_Book_2026.md heading="Section: Duration and Fees" type=text dist=0.696 text="Section: Duration and Fees - Duration: 4 years - Application fee: CNY 600 ..."
+2026-11-12 17:06:07.900 INFO    [session=ui-check-2 req=6f2b1c9a] rerank model=bge-reranker-v2-m3 kept=2 best=0.647 threshold=0.520 abstained=no rerank_ms=48200.0
+2026-11-12 17:06:07.901 INFO    [session=ui-check-2 req=6f2b1c9a] reranked chunk rank=1 source=01_Undergraduate_Admission_Book_2026.md heading="Section: Duration and Fees" score=0.647 passed=yes text="Section: Duration and Fees - ..."
+2026-11-12 17:06:07.905 INFO    [session=ui-check-2 req=6f2b1c9a] prompt chars=2938
+2026-11-12 17:06:07.906 INFO    [session=ui-check-2 req=6f2b1c9a] prompt body text="You are an expert on university admissions ... Answer:"
+2026-11-12 17:06:12.330 INFO    [session=ui-check-2 req=6f2b1c9a] answer chars=33 generate_ms=4400.0
+2026-11-12 17:06:12.331 INFO    [session=ui-check-2 req=6f2b1c9a] answer body text="The application fee is CNY 500 [2], [3]."
+2026-11-12 17:06:12.340 INFO    [session=ui-check-2 req=6f2b1c9a] sources count=2 files="01_Undergraduate_Admission_Book_2026.md:0.647, 11_Exchange_Fact_Sheet.md:0.641"
+2026-11-12 17:06:12.350 INFO    [session=ui-check-2 req=6f2b1c9a] response sent total_ms=54230.4
+```
+
+`req=` is a short id tying together the lines of one request, `session=` is the
+dialogue session (the same id Redis memory uses). Every pipeline stage gets one
+line, plus `memory read/write`, `service start/stop` and `error` lines (the
+latter keep the traceback below the message).
+
+The payload is written by default: `retrieved chunk` (with the Chroma distance),
+`reranked chunk` (with the cross-encoder probability and the threshold verdict),
+`prompt body` and `answer body`. Text is collapsed to one line and cut at 2000
+characters (chunks), 8000 (prompt), 4000 (answer). Set `RAG_LOG_PAYLOAD=0` for
+one summary line per stage only.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RAG_LOG_PATH` | `logs/rag_pipeline.log` | log file path |
+| `RAG_LOG_LEVEL` | `INFO` | log level |
+| `RAG_LOG_PAYLOAD` | `1` | `0` disables chunk texts, prompt and answer |
+| `RAG_LOG_MAX_BYTES` | `10485760` | rotation threshold |
+| `RAG_LOG_BACKUPS` | `5` | rotated files kept |
+
 ## Testing
 
 ```bash
