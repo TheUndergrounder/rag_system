@@ -64,10 +64,8 @@ Please rephrase your request."""
     return prompt
 
 def get_general_response(query: str) -> str:
-    prompt = f"""The user asked a question that is not related to university admissions.
-    Respond politely, explain that you only help with questions about admissions to Beijing Institute of Technology, and suggest asking a specific question.
-
-    Question: {query}
-
-    Answer:"""
-    return prompt
+    """Return the fixed scope refusal shared by the processor and CLI."""
+    return (
+        "I can help with undergraduate admissions and exchange programs at Beijing Institute "
+        "of Technology. Please ask a question about these topics."
+    )
