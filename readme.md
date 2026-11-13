@@ -80,13 +80,13 @@ Settings are read from environment variables; most are defined in `src/config.py
 | `RERANK_MODEL` | `models/bge-reranker-v2-m3` | Reranker model path |
 | `RAG_RETRIEVAL_MODE` | `baseline` | `baseline`, `rewrite`, `hyde`, `agentic`, or `graph` |
 | `RAG_QUERY_PROMPT_PROFILE` | `auto` | Service prompts: infer `qwen3` or `phi4mini` from the GGUF filename; `legacy` for other models. Explicit overrides are supported. |
-| `RAG_EVIDENCE_POLICY` | `legacy` | Optional `source-aware` evidence selection, evaluated with Qwen3-4B-Instruct-2507 |
+| `RAG_EVIDENCE_POLICY` | `source-aware` | Selected evidence policy and answer prompt for Qwen3-4B-Instruct-2507; `legacy` restores the previous pipeline |
 | `RAG_EVIDENCE_THRESHOLD` | `0.04` | Single-sigmoid BGE gate for `source-aware`; independent of the legacy relevance threshold |
 | `GRAPH_PATH` | `data/graph/graph.json` | Source-backed graph JSON loaded for graph retrieval |
 | `RERANK_ENABLED` | `True` | Enable cross-encoder reranking |
 | `RETRIEVE_K` | `20` | Candidate count before reranking |
 | `TOP_K` | `3` | Maximum selected passage count |
-| `RELEVANCE_THRESHOLD` | `0.52` | Minimum accepted reranker score |
+| `RELEVANCE_THRESHOLD` | `0.52` | Legacy-only reranker gate; the default source-aware policy uses `RAG_EVIDENCE_THRESHOLD` |
 | `DATA_DIR` | `data` | Source documents directory |
 | `DB_DIR` | `chroma_db` | ChromaDB persistence directory |
 
@@ -123,12 +123,16 @@ bounded recovery. Partial factual answers are kept separate from full refusals.
 Recognition is conservative and heuristic; it does not verify answer truth or
 guarantee recovery for every refusal wording.
 
-### Optional source-aware evidence policy
+### Default source-aware evidence policy
 
-With a local Qwen3-4B-Instruct-2507 GGUF configured in `LLM_MODEL_PATH`, set
-`RAG_EVIDENCE_POLICY=source-aware` to enable the experimental policy shared by all
-five modes. The Python constructor also accepts `evidence_policy="source-aware"`.
-The default remains `legacy`; it preserves the existing score/gate behavior.
+Ordinary startup uses Qwen3-4B-Instruct-2507, baseline retrieval, and the selected
+`source-aware` policy shared by all five modes. No environment override is needed
+to activate its answer prompt, evidence selection, or single-sigmoid gate.
+Set `RAG_EVIDENCE_POLICY=legacy` to restore the previous prompt and score/gate
+behavior. The Python constructor also accepts an explicit `evidence_policy`.
+The source-aware answer profile has only been evaluated with Qwen3; when using
+Phi-4-mini or another model profile, explicitly select `legacy`. Existing
+environment settings or `.env` entries take precedence over these defaults.
 
 The policy uses the previously selected concise Qwen3 answer prompt. It filters
 sources by an explicit degree/exchange category, promotes matching section
@@ -239,18 +243,21 @@ so its comparison with dense retrieval measures representation differences as
 well as the retrieval algorithm. The corpora have been used during development
 and are not held-out tests.
 
-Development runs used 20 candidates, top-3 selection, a single sigmoid, and a
-relevance threshold of 0.08. The application default threshold remains 0.52.
-The benchmark harness supplied its own reranker wrapper, so these runs do not
-validate the default reranker configuration end to end. Reproducing scores
-requires matching the model, activation, threshold, index, and inference runtime.
+Earlier development runs used 20 candidates, top-3 selection, a single sigmoid,
+and a relevance threshold of 0.08. Their benchmark harness supplied its own
+reranker wrapper. The latest integrated source-aware results described above
+use a single sigmoid and a 0.04 gate, now the application default. The 0.52 gate
+is retained only for explicit legacy operation. Reproducing scores requires
+matching the model, activation, threshold, index, and inference runtime.
 
 Service-prompt development on the fixed 50-question corpus selected the legacy
 templates for Phi-4-mini and revised rewriting/HyDE templates for Qwen3. These
 transformations did not beat their corresponding baselines. Refusal recognition
 recovered one tuition question for each agent. Comparisons used previously
 selected model-specific answer prompts supplied by the evaluation harness;
-these answer templates are not installed by the service-prompt setting.
+the service-prompt setting alone does not install those answer templates.
+The default source-aware policy separately installs the selected Qwen3 answer
+template from `src/answer_prompts.py`.
 Unchanged inference inputs could reuse audited historical outputs, so cached
 evaluation wall times must not be reported as fresh application latency.
 
@@ -347,7 +354,7 @@ The payload is written by default: `retrieved chunk` (with the Chroma distance),
 characters (chunks), 8000 (prompt), 4000 (answer). Set `RAG_LOG_PAYLOAD=0` for
 one summary line per stage only.
 
-For the optional source-aware policy, `passed` marks chunks actually selected
+For the source-aware policy, `passed` marks chunks actually selected
 for the answer, including source and section checks beyond the numeric gate.
 Direct form links do not generate an LLM prompt, so they have no prompt log.
 

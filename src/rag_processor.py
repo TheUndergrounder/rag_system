@@ -48,7 +48,7 @@ class RAGProcessor:
         self.query_prompt_profile = resolve_profile(llm_model_path)
         self.manager = VectorStoreManager(embedder=embedder)
         self.vectordb = vectordb or self.manager.load()
-        self.evidence_policy = evidence_policy or os.getenv("RAG_EVIDENCE_POLICY", "legacy")
+        self.evidence_policy = evidence_policy or os.getenv("RAG_EVIDENCE_POLICY", "source-aware")
         if self.evidence_policy not in {"legacy", "source-aware"}:
             raise ValueError(f"Unsupported evidence policy: {self.evidence_policy!r}")
         if self.evidence_policy == "source-aware" and self.query_prompt_profile != "qwen3":

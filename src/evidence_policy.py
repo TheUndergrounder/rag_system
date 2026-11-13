@@ -1,4 +1,4 @@
-"""Optional source-aware evidence selection and verified complete-form links."""
+"""Source-aware evidence selection and verified complete-form links."""
 import math
 import hashlib
 import json

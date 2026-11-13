@@ -1,4 +1,4 @@
-"""Selected Qwen3 answer instructions for the optional source-aware pipeline."""
+"""Selected Qwen3 answer instructions for the default source-aware pipeline."""
 
 _DIRECT = ('Answer only from the passages. Be concise without omitting requested facts or essential '
  'conditions.\n'
