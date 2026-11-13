@@ -4,6 +4,8 @@ Used both in the CLI and in the API.
 """
 import logging
 import os
+import time
+from pathlib import Path
 from typing import List, Dict, Any, Optional
 
 from src.agentic_rag import focus_answer, is_refusal, recover_answer
@@ -17,9 +19,20 @@ from src.evidence_policy import EvidenceCatalog, merge_candidates, normalize_sin
 from src.search import make_prompt, get_general_response
 from src.config import (
     RERANK_ENABLED, RETRIEVE_K, TOP_K, RELEVANCE_THRESHOLD, ABSTAIN_MESSAGE, DATA_DIR,
+    MODEL_NAME, RERANK_MODEL,
+)
+
+from src.logger_utils import (
+    log_intent, log_retrieval, log_rerank, log_prompt, log_answer,
+    log_answer_text, log_sources, log_retrieved_chunks, log_reranked_chunks, log_prompt_text,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _ms(start: float) -> float:
+    """Milliseconds since a time.perf_counter value."""
+    return round((time.perf_counter() - start) * 1000, 1)
 
 
 class RAGProcessor:
@@ -120,6 +133,8 @@ class RAGProcessor:
         history: Optional[List[dict]] = None,
         *,
         retrieval_mode: str | None = None,
+        request_id: Optional[str] = None,
+        session_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Main query processing method.
@@ -130,7 +145,9 @@ class RAGProcessor:
             query, history, generate=self.llm.generate if self.llm else None,
         )
 
+        start = time.perf_counter()
         intent = get_intent(search_question)
+        log_intent(request_id, session_id, intent, _ms(start))
         result = {
             "query": query,
             "intent": intent,
@@ -139,11 +156,18 @@ class RAGProcessor:
         }
 
         if intent == "GENERAL":
+            start = time.perf_counter()
             result["answer"] = get_general_response(search_question)
+            log_answer(request_id, session_id, len(result["answer"]), _ms(start))
+            log_answer_text(request_id, session_id, result["answer"])
+            log_sources(request_id, session_id, [])
             return result
 
         if self.vectordb is None:
             result["answer"] = "Vector database is not loaded. Please contact the administrator."
+            log_answer(request_id, session_id, len(result["answer"]))
+            log_answer_text(request_id, session_id, result["answer"])
+            log_sources(request_id, session_id, [])
             return result
 
         mode = os.getenv("RAG_RETRIEVAL_MODE", "baseline") if retrieval_mode is None else retrieval_mode
@@ -152,6 +176,7 @@ class RAGProcessor:
         agentic = mode == "agentic"
         if agentic and self.llm is None:
             raise RuntimeError("Agentic retrieval requires a language model")
+        start = time.perf_counter()
         direct = self.evidence_catalog.form_link(search_question) if self.evidence_catalog is not None else None
         candidate_k = RETRIEVE_K if self.reranker else max(k, TOP_K)
         candidates = [] if direct else retrieve_candidates(
@@ -166,7 +191,18 @@ class RAGProcessor:
         if self.evidence_catalog is not None and mode in {"rewrite", "hyde"} and not direct:
             original = self.vectordb.similarity_search(search_question, k=candidate_k)
             candidates = merge_candidates(candidates, original)
+        retrieve_ms = _ms(start)
+        retrieval_model = "(form lookup)" if direct else "graph" if mode == "graph" else Path(MODEL_NAME).name
+        log_retrieval(request_id, session_id, retrieval_model, len(candidates), retrieve_ms)
+        log_retrieved_chunks(request_id, session_id, [
+            {"source": (doc.metadata or {}).get("source", "?"),
+             "heading": (doc.metadata or {}).get("heading", ""),
+             "type": (doc.metadata or {}).get("type", "text"), "text": doc.page_content}
+            for doc in candidates
+        ])
+        start = time.perf_counter()
         ranked = self._rank_candidates(search_question, candidates)
+        rerank_ms = _ms(start)
         if direct:
             answer, selected = direct
             self.last_evidence_route = "verified_form_link"
@@ -177,12 +213,36 @@ class RAGProcessor:
         else:
             selected = self._relevant(ranked)
             self.last_evidence_route = "legacy"
+        threshold = self.evidence_threshold if self.evidence_catalog is not None else RELEVANCE_THRESHOLD
+        best_score = ranked[0][1] if ranked else None
+        selected_keys = {doc.id or id(doc) for doc, _ in selected}
+        log_rerank(request_id, session_id,
+                   "(form lookup)" if direct else Path(RERANK_MODEL).name if self.reranker else "(disabled)",
+                   kept=len(selected), best_score=round(best_score, 4) if best_score is not None else None,
+                   threshold=threshold, abstained=not selected, rerank_ms=rerank_ms)
+        log_reranked_chunks(request_id, session_id, [
+            {"source": (doc.metadata or {}).get("source", "?"),
+             "heading": (doc.metadata or {}).get("heading", ""),
+             "score": round(float(score), 4) if score is not None else None,
+             "passed": (doc.id or id(doc)) in selected_keys, "text": doc.page_content}
+            for doc, score in ranked
+        ])
         if not direct:
             if not selected:
                 answer = ABSTAIN_MESSAGE
+                log_answer(request_id, session_id, len(answer))
+                log_answer_text(request_id, session_id, answer)
             else:
                 prompt = self._answer_prompt([doc for doc, _ in selected], search_question, history)
+                log_prompt(request_id, session_id, len(prompt))
+                log_prompt_text(request_id, session_id, prompt)
+                start = time.perf_counter()
                 answer = self.llm.generate(prompt)
+                log_answer(request_id, session_id, len(answer or ""), _ms(start))
+                log_answer_text(request_id, session_id, answer or "")
+        else:
+            log_answer(request_id, session_id, len(answer))
+            log_answer_text(request_id, session_id, answer)
 
         if agentic and not direct:
             try:
@@ -205,9 +265,15 @@ class RAGProcessor:
                     logger.warning("Agentic recovery failed; returning the initial refusal.", exc_info=True)
             if recovery:
                 answer, selected = recovery.answer, [recovery.source]
+                log_answer(request_id, session_id, len(answer or ""))
+                log_answer_text(request_id, session_id, answer or "")
 
         if self.evidence_catalog is not None:
-            answer = normalize_single_source_references(answer, len(selected))
+            formatted = normalize_single_source_references(answer, len(selected))
+            if formatted != answer:
+                log_answer(request_id, session_id, len(formatted))
+                log_answer_text(request_id, session_id, formatted)
+            answer = formatted
         sources = []
         for doc, score in selected:
             source_name = doc.metadata.get("source", "unknown")
@@ -221,6 +287,7 @@ class RAGProcessor:
 
         result["answer"] = answer
         result["sources"] = sources
+        log_sources(request_id, session_id, sources)
         return result
 
     def rebuild_index(self, data_folder: str, use_gpu: bool = False) -> int:

@@ -2,6 +2,8 @@
 API module for the RAG system.
 """
 import logging
+import time
+import traceback
 from contextlib import asynccontextmanager
 from pathlib import Path
 import shutil
@@ -22,6 +24,16 @@ from src.api.schemas import (
     Source,
     UploadResponse,
     RebuildResponse
+)
+
+# --- Pipeline logging (plain lines in logs/rag_pipeline.log) ---
+from src.logger_utils import (
+    new_request_id,
+    log_request_start,
+    log_response_sent,
+    log_memory,
+    log_service,
+    log_error,
 )
 
 # --- Logging ---
@@ -45,13 +57,22 @@ async def lifespan(app: FastAPI):
         logger.info("✓ API initialized successfully")
         logger.info(f"  Vector DB: {'loaded' if processor.vectordb else 'not loaded'}")
         logger.info(f"  LLM: {'loaded' if processor.llm else 'not loaded'}")
+
+        log_service(
+            "start",
+            vector_db="loaded" if processor.vectordb else "missing",
+            llm="loaded" if processor.llm else "missing",
+            reranker="on" if processor.reranker else "off",
+        )
     except Exception as e:
         logger.exception("Critical error during initialization")
+        log_error("-", "-", f"startup failed: {e}", traceback.format_exc())
         raise
 
     yield
 
     logger.info("Shutting down the API.")
+    log_service("stop")
     try:
         await close_client()
     except Exception as e:
@@ -108,29 +129,53 @@ async def query_endpoint(request: QueryRequest):
     - **session_id**: optional dialogue session id (memory)
     """
     session_id = request.session_id or "default"
+    request_id = new_request_id()
+    started = time.perf_counter()
 
     # Load dialogue history. Redis is optional: a down/missing Redis must never
     # break the endpoint, so any failure degrades to a memory-less answer.
     history = []
     try:
         history = await get_history(session_id, limit=REDIS_HISTORY_LIMIT)
+        log_memory(request_id, session_id, "read ok", turns=len(history))
     except Exception as e:
+        log_memory(request_id, session_id, "read failed", level=logging.WARNING, error=e)
         logger.warning("Memory unavailable, continuing without history: %s", e)
+
+    # Stage 0: the user asked a question.
+    log_request_start(
+        request_id,
+        session_id,
+        query=request.query,
+        k=request.k,
+        history_len=len(history),
+    )
 
     try:
         proc = app.state.processor
         result = proc.process(
             query=request.query,
             k=request.k,
-            history=history
+            history=history,
+            request_id=request_id,
+            session_id=session_id,
         )
+
+        # The processor logs stages 1-5 (intent, retrieval, rerank, prompt,
+        # answer, sources) while it runs; see src/logger_utils.py.
 
         # Persist this turn. Same rule as above: memory failures are non-fatal.
         try:
             await save_turn(session_id, "user", request.query)
             await save_turn(session_id, "assistant", result["answer"])
+            log_memory(request_id, session_id, "write ok", turns=2)
         except Exception as e:
+            log_memory(request_id, session_id, "write failed", level=logging.WARNING, error=e)
             logger.warning("Memory unavailable, turn not saved: %s", e)
+
+        # Stage 6: the answer goes back to the client.
+        total_ms = round((time.perf_counter() - started) * 1000, 1)
+        log_response_sent(request_id, session_id, total_ms=total_ms)
 
         return QueryResponse(
             query=result["query"],
@@ -139,6 +184,12 @@ async def query_endpoint(request: QueryRequest):
             sources=[Source(**s) for s in result.get("sources", [])] if result.get("sources") else None
         )
     except Exception as e:
+        log_error(
+            request_id,
+            session_id,
+            f"{type(e).__name__}: {e}",
+            traceback.format_exc(),
+        )
         logger.exception("Error while processing the query")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -228,6 +279,7 @@ async def rebuild_index():
     try:
         # Rebuild the index
         chunks_count = proc.rebuild_index(data_folder=DATA_DIR, use_gpu=True)
+        log_service("index rebuild", chunks=chunks_count)
         return RebuildResponse(
             status="ok",
             message=f"Index rebuilt. {chunks_count} chunks created.",
@@ -235,6 +287,7 @@ async def rebuild_index():
         )
     except Exception as e:
         logger.exception("Error while rebuilding the index")
+        log_error("-", "-", f"index rebuild failed: {e}", traceback.format_exc())
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Rebuild error: {str(e)}"
