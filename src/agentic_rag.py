@@ -16,6 +16,25 @@ _REFUSAL = re.compile(
     r"[.\s]*(?:\[\s*(?:N\d*|\d+(?:\s*,\s*\d+)*)\s*\][, .\s]*)*",
     re.IGNORECASE,
 )
+_MISSING_INFORMATION = re.compile(
+    r"\b(?:not\s+(?:explicitly\s+)?(?:stated|specified|provided|found|mentioned|described)|"
+    r"(?:do|does)\s+not\s+(?:contain|state|specify|provide|mention|describe)|"
+    r"no\s+(?:information|details|evidence)\s+(?:is|are|was|were)?\s*(?:provided|available))\b",
+    re.IGNORECASE,
+)
+_POSITIVE_ANSWER = re.compile(
+    r"\b(?:covers|includes|requires|exempt(?:ed)?|eligible)\b|"
+    r"\bcosts\s+(?:CNY|RMB|USD|EUR|GBP|one|two|three|four|five|six|seven|eight|nine|ten|nothing)\b|"
+    r"\b(?:is|are)\s+(?:required|optional|mandatory|available|allowed|permitted|prohibited)\b|"
+    r"\b(?:must|should|can)\s+(?:submit|upload|provide|apply|take|pay)\b|"
+    r"\bonly\s+(?:when|for|after|before)\b",
+    re.IGNORECASE,
+)
+_EVIDENCE_DESCRIPTION = re.compile(
+    r"^(?:the\s+)?(?:available\s+(?:parts|sources|passages|documents)|"
+    r"provided\s+(?:excerpts|sources|passages|documents)|excerpts|sources|passages|documents)\b",
+    re.IGNORECASE,
+)
 _FIELDS = re.compile(r"ANSWER:\s*([^\r\n]+)\s+SOURCE:\s*([^\r\n]+)\s+QUOTE:\s*(.+)", re.DOTALL)
 _TOKEN = re.compile(r"\w+(?:[.,]\d+)*|[≥≤<>+%]")
 _HEADING = re.compile(r"(?:Section:\s*|#{1,6}\s+(?:Table:\s*)?)(.+)")
@@ -46,8 +65,22 @@ _STOP = set("a an the to of from with in on at by is are was were be do does did
 
 
 def is_refusal(answer, abstain_message):
+    """Recognize complete abstentions without treating partial factual answers as refusals."""
     answer = answer.strip()
-    return answer == abstain_message or _REFUSAL.fullmatch(answer) is not None
+    if answer == abstain_message or _REFUSAL.fullmatch(answer) is not None:
+        return True
+    plain = re.sub(r"\[\s*(?:N\d*|\d+(?:\s*,\s*\d+)*)\s*\]", "", answer)
+    plain = re.sub(r"^\s*(?:ANSWER\s*:\s*)?", "", plain, flags=re.IGNORECASE).strip(" *`\n\t")
+    if not _MISSING_INFORMATION.search(plain) or _POSITIVE_ANSWER.search(plain):
+        return False
+    # An answer containing an actual value is partial, not a complete abstention.
+    if re.search(r"\d", plain):
+        return False
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", plain) if part.strip()]
+    if not sentences or not _MISSING_INFORMATION.search(sentences[0]):
+        return False
+    return all(_MISSING_INFORMATION.search(part) or _EVIDENCE_DESCRIPTION.match(part)
+               for part in sentences)
 
 
 def _quote_tokens(text):

@@ -6,6 +6,8 @@ import os
 import re
 from collections.abc import Callable
 
+from src.query_prompts import resolve_profile, transformation_prompt
+
 logger = logging.getLogger(__name__)
 
 
@@ -89,6 +91,7 @@ def retrieve_candidates(
     embeddings,
     generate: Callable[[str], str] | None,
     mode: str | None = None,
+    prompt_profile: str | None = None,
 ):
     """Retrieve original source passages with dense, transformed, or graph search."""
     if mode is None:
@@ -103,22 +106,16 @@ def retrieve_candidates(
     if generate is None:
         raise RuntimeError(f"Retrieval mode {mode!r} requires a language model")
 
+    profile = resolve_profile(requested=prompt_profile)
+
     if mode == "rewrite":
         search_query = generate(
-            "Rewrite the question as one short English search query for university admissions documents. "
-            "Use the terminology of an admissions guide. Preserve the institution, program, year, "
-            "applicant category, numbers, and every constraint stated in the question. "
-            "Keep the original intent. Output only the rewritten query without answering it.\n"
-            f"Question: {json.dumps(query, ensure_ascii=False)}"
+            transformation_prompt("rewrite", query, profile=profile)
         ).strip() or query
         return vectordb.similarity_search(search_query, k=k)
 
     passage = generate(
-        "Write one short hypothetical excerpt from an English university admissions guide that "
-        "would contain the information sought by the search query. Use admissions terminology "
-        "and preserve the stated scope. Do not invent exact deadlines, fees, scores, or eligibility "
-        "rules. Output only the excerpt.\n"
-        f"Search query: {json.dumps(query, ensure_ascii=False)}"
+        transformation_prompt("hyde", query, profile=profile)
     ).strip()
     if passage:
         vector = embeddings.embed_documents([passage])[0]

@@ -73,6 +73,7 @@ Settings are read from environment variables; most are defined in `src/config.py
 | `EMBEDDING_MODEL_PATH` | `models/bge-base-en-v1.5` | Embedding model path |
 | `RERANK_MODEL` | `models/bge-reranker-v2-m3` | Reranker model path |
 | `RAG_RETRIEVAL_MODE` | `baseline` | `baseline`, `rewrite`, `hyde`, `agentic`, or `graph` |
+| `RAG_QUERY_PROMPT_PROFILE` | `auto` | Service prompts: infer `qwen3` or `phi4mini` from the GGUF filename; `legacy` for other models. Explicit overrides are supported. |
 | `GRAPH_PATH` | `data/graph/graph.json` | Immutable graph JSON used by graph retrieval |
 | `RERANK_ENABLED` | `True` | Enable cross-encoder reranking |
 | `RETRIEVE_K` | `20` | Candidate count before reranking |
@@ -98,6 +99,21 @@ the same local answer model; they are retrieval strategies, not five different L
 | `graph` | Links question terms and aliases to graph entities, traverses up to two hops, and selects indexed source passages using node and edge provenance. Original passages are reranked before graph facts accompany them for answering. | Coverage depends on the supplied graph, lexical entity matching, provenance, and the current index. There is no automatic dense-search fallback. Relevant facts or exceptions may be omitted, and the LLM can still misread a correct table. |
 
 ### Shared history and refusal behavior
+
+Rewriting and HyDE service prompts live in `src/query_prompts.py`. The `qwen3`
+profile uses selected BIT-specific prompts that preserve applicant scope and
+use placeholders for unknown HyDE values. The `phi4mini` profile retains the
+legacy templates: tested replacements did not improve its accuracy. Set
+`RAG_QUERY_PROMPT_PROFILE=legacy` to use the original templates for either model,
+or explicitly select `qwen3` or `phi4mini`. This selects retrieval instructions;
+it does not change the answer model or its answer prompt. Automatic selection
+uses the model filename, so renamed files may need an explicit profile.
+
+The agent recognizes complete missing-information responses such as "Not
+stated" and longer document-based refusals before attempting its existing
+bounded recovery. Partial factual answers are kept separate from full refusals.
+Recognition is conservative and heuristic; it does not verify answer truth or
+guarantee recovery for every refusal wording.
 
 When history is provided, all five modes first restore missing question context.
 The original request is retained and a short context is appended for intent
@@ -159,6 +175,21 @@ relevance threshold of 0.08. The application default threshold remains 0.52.
 The benchmark harness supplied its own reranker wrapper, so these runs do not
 validate the default reranker configuration end to end. Reproducing scores
 requires matching the model, activation, threshold, index, and inference runtime.
+
+Service-prompt development on the fixed 50-question corpus selected the legacy
+templates for Phi-4-mini and revised rewriting/HyDE templates for Qwen3. These
+transformations did not beat their corresponding baselines. Refusal recognition
+recovered one tuition question for each agent. Comparisons used previously
+selected model-specific answer prompts supplied by the evaluation harness;
+these answer templates are not installed by the service-prompt setting.
+Unchanged inference inputs could reuse audited historical outputs, so cached
+evaluation wall times must not be reported as fresh application latency.
+
+A graph-only generation-prompt experiment had mixed results and is not enabled
+in the application. A known adapter limitation can omit an existing graph fact:
+strict entity/section matching and the shared 600-character budget can exclude
+the scholarship Self Statement content while retaining generic form relations.
+The original graph remains unchanged.
 
 Known failures include unnecessary refusals despite sufficient evidence,
 mixing scholarship and exchange statement requirements, dropping language-test

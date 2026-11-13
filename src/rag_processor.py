@@ -11,6 +11,7 @@ from src.database import VectorStoreManager
 from src.llm_wrapper import LocalLLM
 from src.intent_classifier import get_intent
 from src.query_transform import restore_question, retrieve_candidates
+from src.query_prompts import resolve_profile
 from src.search import make_prompt, get_general_response
 from src.config import (
     RERANK_ENABLED, RETRIEVE_K, TOP_K, RELEVANCE_THRESHOLD, ABSTAIN_MESSAGE,
@@ -29,6 +30,7 @@ class RAGProcessor:
         """
         self.embedder = embedder
         self.llm = LocalLLM(llm_model_path) if llm_model_path else None
+        self.query_prompt_profile = resolve_profile(llm_model_path)
         self.manager = VectorStoreManager(embedder=embedder)
         self.vectordb = vectordb or self.manager.load()
 
@@ -137,6 +139,7 @@ class RAGProcessor:
             embeddings=self.manager.embeddings,
             generate=self.llm.generate if self.llm else None,
             mode="baseline" if agentic else mode,
+            prompt_profile=self.query_prompt_profile,
         )
         ranked = self._rank_candidates(search_question, candidates)
         selected = self._relevant(ranked)
