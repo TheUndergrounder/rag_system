@@ -338,13 +338,14 @@ def _audit_answer(question, proposal, doc, generate, *, original=None, quote=Non
     return decision.strip().casefold().rstrip(".") == "yes"
 
 
-def focus_answer(question, answer, selected, *, generate, abstain_message):
+def focus_answer(question, answer, selected, *, generate, abstain_message, prompt_factory=None,
+                 preserve_context=False):
     """Accept a focused answer only if it is supported and improves the original."""
     focused = _focused_context(question, selected)
     if focused is None:
         return None
     doc, _ = focused
-    draft = generate(make_prompt([doc], question)).strip()
+    draft = generate((prompt_factory or make_prompt)([doc], question)).strip()
     if not draft or is_refusal(draft, abstain_message):
         return None
     citations = _CITATION.findall(draft)
@@ -353,6 +354,16 @@ def focus_answer(question, answer, selected, *, generate, abstain_message):
     proposal = _CITATION.sub("", draft).strip()
     original = _CITATION.sub("", answer)
     proposed_terms, original_terms = set(_words(proposal)), set(_words(original))
+    if preserve_context and not is_refusal(answer, abstain_message):
+        parent_terms = set().union(*(
+            set(_words(parent.page_content)) for parent, _ in selected if parent.id == doc.id
+        ))
+        other_terms = set().union(*(
+            set(_words(parent.page_content)) for parent, _ in selected if parent.id != doc.id
+        ))
+        # A single-source refinement must retain supported facts from other selected sources.
+        if (original_terms & (other_terms - parent_terms)) - proposed_terms:
+            return None
     if proposed_terms <= original_terms and not (original_terms - proposed_terms) & _NEGATION:
         return None
     if not _audit_answer(question, proposal, doc, generate, original=answer,

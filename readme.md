@@ -28,8 +28,14 @@ AI assistant for university-admission questions, built as a Retrieval-Augmented 
 |---|---|---|
 | Embeddings | `BAAI/bge-base-en-v1.5` | `models/bge-base-en-v1.5` |
 | Reranker (cross-encoder) | `BAAI/bge-reranker-v2-m3` | `models/bge-reranker-v2-m3` |
-| LLM (GGUF, Q4_K_M, ~1.9 GB) | `Qwen/Qwen2.5-3B-Instruct-GGUF` | `models/qwen2.5-3b-instruct-q4_k_m.gguf` |
+| LLM (GGUF, Q4_K_M, ~2.5 GB) | `unsloth/Qwen3-4B-Instruct-2507-GGUF` | `models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf` |
 | Intent classifier | `LogisticRegression` (scikit-learn) | `src/models/intent_classifier.joblib` |
+
+The default generator is Qwen3-4B-Instruct-2507, using the
+[Unsloth Q4_K_M quantization](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf).
+`scripts/download_models.py --model llm` downloads this exact filename into
+`models/`. Model weights remain outside Git. An explicit `LLM_MODEL_PATH`
+environment variable or `.env` setting overrides the default.
 
 
 ## Prerequisites
@@ -68,13 +74,15 @@ Settings are read from environment variables; most are defined in `src/config.py
 | `REDIS_SESSION_TTL` | `86400` | Session history TTL, seconds (0 = no expiry) |
 | `REDIS_HISTORY_LIMIT` | `20` | Max turns kept per session |
 | `REDIS_FACT_TTL` | `0` | Long-term facts TTL, seconds (0 = persistent) |
-| `LLM_MODEL_PATH` | `models/qwen2.5-3b-instruct-q4_k_m.gguf` | GGUF model path |
+| `LLM_MODEL_PATH` | `models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf` | GGUF model path |
 | `LLM_MAX_TOKENS` | `512` | Max generated tokens |
 | `EMBEDDING_MODEL_PATH` | `models/bge-base-en-v1.5` | Embedding model path |
 | `RERANK_MODEL` | `models/bge-reranker-v2-m3` | Reranker model path |
 | `RAG_RETRIEVAL_MODE` | `baseline` | `baseline`, `rewrite`, `hyde`, `agentic`, or `graph` |
 | `RAG_QUERY_PROMPT_PROFILE` | `auto` | Service prompts: infer `qwen3` or `phi4mini` from the GGUF filename; `legacy` for other models. Explicit overrides are supported. |
-| `GRAPH_PATH` | `data/graph/graph.json` | Immutable graph JSON used by graph retrieval |
+| `RAG_EVIDENCE_POLICY` | `legacy` | Optional `source-aware` evidence selection, evaluated with Qwen3-4B-Instruct-2507 |
+| `RAG_EVIDENCE_THRESHOLD` | `0.04` | Single-sigmoid BGE gate for `source-aware`; independent of the legacy relevance threshold |
+| `GRAPH_PATH` | `data/graph/graph.json` | Source-backed graph JSON loaded for graph retrieval |
 | `RERANK_ENABLED` | `True` | Enable cross-encoder reranking |
 | `RETRIEVE_K` | `20` | Candidate count before reranking |
 | `TOP_K` | `3` | Maximum selected passage count |
@@ -115,6 +123,54 @@ bounded recovery. Partial factual answers are kept separate from full refusals.
 Recognition is conservative and heuristic; it does not verify answer truth or
 guarantee recovery for every refusal wording.
 
+### Optional source-aware evidence policy
+
+With a local Qwen3-4B-Instruct-2507 GGUF configured in `LLM_MODEL_PATH`, set
+`RAG_EVIDENCE_POLICY=source-aware` to enable the experimental policy shared by all
+five modes. The Python constructor also accepts `evidence_policy="source-aware"`.
+The default remains `legacy`; it preserves the existing score/gate behavior.
+
+The policy uses the previously selected concise Qwen3 answer prompt. It filters
+sources by an explicit degree/exchange category, promotes matching section
+headings, and adds complementary passages rather than unrelated high-score
+chunks. Small explicitly named forms can contribute their complete indexed
+content, up to 6500 characters. Mixed-source chunks are retained when they include
+the requested form, since the existing index can merge adjacent documents.
+This does not repair the original chunk provenance.
+
+Link-only requests for a uniquely matched form return its existing whole-file
+download path without query transformation or answer generation. The file must
+exist directly under `DATA_DIR`; missing files, ambiguous matches and compound
+requests fall back to the normal answer path. This is deterministic asset lookup,
+not improved LLM generation. The source catalog is cached and refreshed after
+index rebuild/reload.
+
+Rewriting and HyDE retain both the original and transformed retrieval results,
+deduplicated before reranking. Each search retrieves up to `RETRIEVE_K` passages,
+so the combined pool can reach twice that size. This increases reranking work.
+The policy requests full candidate rankings and explicitly applies one sigmoid;
+its default gate is `RAG_EVIDENCE_THRESHOLD=0.04`. These settings must not be
+interpreted on the legacy score scale.
+A strong heading match can anchor a candidate scoring at least 0.01; this is
+an explicit exception to the ordinary gate, guarded by applicant-source scope.
+
+Agent refinement uses the same selected answer prompt and rejects a single-source
+replacement that drops supported original terms exclusive to another selected
+source. This is a conservative completeness safeguard, not a semantic proof:
+it can reject a useful shorter answer and cannot catch every incorrect qualifier.
+When there is exactly one returned passage, short numeric citations are formatted
+as `[1]`; bracketed years and long identifiers are preserved. Ambiguous numeric
+references with several passages are not automatically assigned to a source.
+Formatting does not establish whether a passage actually supports a claim.
+
+On the familiar fixed 50-case development corpus, the integrated policy scored
+49/50 in baseline, rewrite, HyDE and agentic modes, and 50/50 in graph mode.
+Three form-link requests bypass generation. The remaining non-graph failure
+turned "only necessary upon further notice" into an unsupported prohibition on
+earlier submission. A longer checklist prompt and a local six-layer MiniLM
+reranker were tested and rejected. These development scores are not held-out
+accuracy or a claim that source-aware selection is universally better.
+
 When history is provided, all five modes first restore missing question context.
 The original request is retained and a short context is appended for intent
 classification, retrieval, reranking, and answering. Restoration reads at most
@@ -135,13 +191,26 @@ answer model follows the relevant exception or table row.
 
 ### Graph data and provenance
 
-The supplied `data/graph/graph.json` contains 329 nodes and 537 edges and is stored
-unchanged. It is manually curated reference data, not automatically regenerated
-from the documents. Neo4j is not required: the graph is loaded into memory.
+The source-aligned `data/graph/graph.json` contains 337 nodes and 546 edges. It is
+a curated revision of the supplied 329-node, 537-edge graph, not automatically
+regenerated from the documents. Neo4j is not required: the graph is loaded into memory.
 Source filenames in the graph must match the indexed passage metadata; graph
 mode still requires the document index. Keep the graph and index consistent when
 source documents change, and restart the application after replacing a graph
 file because graph instances are cached.
+
+The revision separates form fields from compact submission requirements, uses
+actual source headings for selected rules, and puts program/medium scope in
+properties instead of long entity labels. MBA restrictions belong to an explicit
+MBA program node. All original node IDs, course and instructor records, and fee
+amounts/units are preserved. Form asset paths refer to complete local source
+files; they are application routes, not claimed external document URLs.
+
+Selected revised facts carry exact source quotations in `evidence` metadata.
+These quotations support manual validation; the current retriever does not read
+that field to select passages or construct prompts. It still uses node properties,
+edges and source/section metadata. The graph schema records the original graph
+hash and revision identifier.
 
 The shared reranker scores original source text without graph supplements.
 For answer generation, up to four facts with a combined 600-character budget
@@ -186,10 +255,12 @@ Unchanged inference inputs could reuse audited historical outputs, so cached
 evaluation wall times must not be reported as fresh application latency.
 
 A graph-only generation-prompt experiment had mixed results and is not enabled
-in the application. A known adapter limitation can omit an existing graph fact:
-strict entity/section matching and the shared 600-character budget can exclude
-the scholarship Self Statement content while retaining generic form relations.
-The original graph remains unchanged.
+in the application. Graph-data experiments retain the original selected answer
+prompts and retrieval code. Compact form summaries and shorter scoped entity
+labels address some lost facts, but strict entity/section matching and the shared
+600-character budget can still omit relevant information. Correct graph facts
+do not guarantee that the answer model respects document scope or returns a
+complete list.
 
 Known failures include unnecessary refusals despite sufficient evidence,
 mixing scholarship and exchange statement requirements, dropping language-test

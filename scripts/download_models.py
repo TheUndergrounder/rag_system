@@ -1,7 +1,7 @@
 """
 Script for downloading project models.
 - Embeddings: BAAI/bge-base-en-v1.5 (full folder)
-- LLM: Qwen2.5-3B-Instruct-GGUF (single Q4_K_M file)
+- LLM: Qwen3-4B-Instruct-2507-GGUF (single Q4_K_M file from Unsloth)
 - Reranker: BAAI/bge-reranker-v2-m3 (full folder)
 """
 import argparse
@@ -31,20 +31,20 @@ def download_embedding_model(force: bool = False):
 
 
 def download_llm_gguf(force: bool = False):
-    """Downloads a single GGUF file of Qwen2.5-3B-Instruct to models/."""
-    gguf_filename = "qwen2.5-3b-instruct-q4_k_m.gguf"
+    """Downloads the default Qwen3-4B-Instruct-2507 Q4_K_M file to models/."""
+    gguf_filename = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
     local_file = MODELS_DIR / gguf_filename
 
     if local_file.exists() and not force:
         print(f"[LLM] Already exists: {local_file}. Use --force to re-download.")
         return
 
-    print("[LLM] Downloading Qwen/Qwen2.5-3B-Instruct-GGUF (Q4_K_M, ~1.93 GB)...")
+    print("[LLM] Downloading unsloth/Qwen3-4B-Instruct-2507-GGUF (Q4_K_M, ~2.50 GB)...")
     downloaded_path = hf_hub_download(
-        repo_id="Qwen/Qwen2.5-3B-Instruct-GGUF",
+        repo_id="unsloth/Qwen3-4B-Instruct-2507-GGUF",
         filename=gguf_filename,
         local_dir=str(MODELS_DIR),
-        local_dir_use_symlinks=False,
+        force_download=force,
     )
     print(f"[LLM] Done: {downloaded_path}")
 

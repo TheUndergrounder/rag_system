@@ -12,16 +12,18 @@ from src.llm_wrapper import LocalLLM
 from src.intent_classifier import get_intent
 from src.query_transform import restore_question, retrieve_candidates
 from src.query_prompts import resolve_profile
+from src.answer_prompts import make_answer_prompt
+from src.evidence_policy import EvidenceCatalog, merge_candidates, normalize_single_source_references
 from src.search import make_prompt, get_general_response
 from src.config import (
-    RERANK_ENABLED, RETRIEVE_K, TOP_K, RELEVANCE_THRESHOLD, ABSTAIN_MESSAGE,
+    RERANK_ENABLED, RETRIEVE_K, TOP_K, RELEVANCE_THRESHOLD, ABSTAIN_MESSAGE, DATA_DIR,
 )
 
 logger = logging.getLogger(__name__)
 
 
 class RAGProcessor:
-    def __init__(self, embedder, llm_model_path, vectordb=None):
+    def __init__(self, embedder, llm_model_path, vectordb=None, *, evidence_policy=None):
         """
         Args:
             embedder: LocalEmbeddings instance
@@ -33,6 +35,15 @@ class RAGProcessor:
         self.query_prompt_profile = resolve_profile(llm_model_path)
         self.manager = VectorStoreManager(embedder=embedder)
         self.vectordb = vectordb or self.manager.load()
+        self.evidence_policy = evidence_policy or os.getenv("RAG_EVIDENCE_POLICY", "legacy")
+        if self.evidence_policy not in {"legacy", "source-aware"}:
+            raise ValueError(f"Unsupported evidence policy: {self.evidence_policy!r}")
+        if self.evidence_policy == "source-aware" and self.query_prompt_profile != "qwen3":
+            raise ValueError("The source-aware answer profile has only been evaluated with Qwen3")
+        self.evidence_threshold = float(os.getenv("RAG_EVIDENCE_THRESHOLD", "0.04"))
+        self.evidence_catalog = (EvidenceCatalog(self.vectordb, DATA_DIR)
+                                 if self.evidence_policy == "source-aware" and self.vectordb is not None else None)
+        self.last_evidence_route = "legacy"
 
         if self.vectordb is None:
             logger.warning("Vector database is not loaded. Create the index first.")
@@ -84,9 +95,17 @@ class RAGProcessor:
                 if "graph_original_text" in doc.metadata else doc
                 for doc in candidates
             ]
-            ranked = self.reranker.rerank(query, ranking_candidates, top_k=TOP_K)
+            if self.evidence_catalog is not None:
+                ranked = self.reranker.rerank(query, ranking_candidates, top_k=len(candidates), normalized=True)
+            else:
+                ranked = self.reranker.rerank(query, ranking_candidates, top_k=TOP_K)
             return [(graph_candidates.get(doc.id, doc), score) for doc, score in ranked]
-        return [(doc, None) for doc in candidates[:TOP_K]]
+        return [(doc, None) for doc in (candidates if self.evidence_catalog is not None else candidates[:TOP_K])]
+
+    def _answer_prompt(self, docs, question, history=None):
+        if self.evidence_catalog is not None:
+            return make_answer_prompt(docs, question, history)
+        return self._format_history(history) + make_prompt(docs, question)
 
     @staticmethod
     def _relevant(ranked):
@@ -106,7 +125,7 @@ class RAGProcessor:
         Main query processing method.
         Returns a dict with the answer and sources.
         """
-        history_block = self._format_history(history)
+        self.last_evidence_route = "unsearched"
         search_question = restore_question(
             query, history, generate=self.llm.generate if self.llm else None,
         )
@@ -128,11 +147,14 @@ class RAGProcessor:
             return result
 
         mode = os.getenv("RAG_RETRIEVAL_MODE", "baseline") if retrieval_mode is None else retrieval_mode
+        if mode not in {"baseline", "rewrite", "hyde", "agentic", "graph"}:
+            raise ValueError(f"Unsupported retrieval mode: {mode!r}")
         agentic = mode == "agentic"
         if agentic and self.llm is None:
             raise RuntimeError("Agentic retrieval requires a language model")
+        direct = self.evidence_catalog.form_link(search_question) if self.evidence_catalog is not None else None
         candidate_k = RETRIEVE_K if self.reranker else max(k, TOP_K)
-        candidates = retrieve_candidates(
+        candidates = [] if direct else retrieve_candidates(
             search_question,
             k=candidate_k,
             vectordb=self.vectordb,
@@ -141,18 +163,34 @@ class RAGProcessor:
             mode="baseline" if agentic else mode,
             prompt_profile=self.query_prompt_profile,
         )
+        if self.evidence_catalog is not None and mode in {"rewrite", "hyde"} and not direct:
+            original = self.vectordb.similarity_search(search_question, k=candidate_k)
+            candidates = merge_candidates(candidates, original)
         ranked = self._rank_candidates(search_question, candidates)
-        selected = self._relevant(ranked)
-        if not selected:
-            answer = ABSTAIN_MESSAGE
+        if direct:
+            answer, selected = direct
+            self.last_evidence_route = "verified_form_link"
+        elif self.evidence_catalog is not None:
+            selected, self.last_evidence_route = self.evidence_catalog.select(
+                search_question, ranked, self.evidence_threshold, TOP_K,
+            )
         else:
-            prompt = history_block + make_prompt([doc for doc, _ in selected], search_question)
-            answer = self.llm.generate(prompt)
+            selected = self._relevant(ranked)
+            self.last_evidence_route = "legacy"
+        if not direct:
+            if not selected:
+                answer = ABSTAIN_MESSAGE
+            else:
+                prompt = self._answer_prompt([doc for doc, _ in selected], search_question, history)
+                answer = self.llm.generate(prompt)
 
-        if agentic:
+        if agentic and not direct:
             try:
                 recovery = focus_answer(
                     search_question, answer, selected, generate=self.llm.generate, abstain_message=ABSTAIN_MESSAGE,
+                    prompt_factory=(lambda docs, question: self._answer_prompt(docs, question, history))
+                                   if self.evidence_catalog is not None else None,
+                    preserve_context=self.evidence_catalog is not None,
                 )
             except Exception:
                 logger.warning("Focused answer refinement failed.", exc_info=True)
@@ -168,6 +206,8 @@ class RAGProcessor:
             if recovery:
                 answer, selected = recovery.answer, [recovery.source]
 
+        if self.evidence_catalog is not None:
+            answer = normalize_single_source_references(answer, len(selected))
         sources = []
         for doc, score in selected:
             source_name = doc.metadata.get("source", "unknown")
@@ -199,6 +239,8 @@ class RAGProcessor:
         # Reload the database in the manager
         self.vectordb = new_db
         self.manager.vectordb = new_db
+        if self.evidence_policy == "source-aware":
+            self.evidence_catalog = EvidenceCatalog(new_db, DATA_DIR)
 
         try:
             count = len(new_db.get()['ids'])
@@ -210,3 +252,5 @@ class RAGProcessor:
     def reload_db(self) -> None:
         """Reloads the vector database from the existing folder."""
         self.vectordb = self.manager.load()
+        if self.evidence_policy == "source-aware":
+            self.evidence_catalog = EvidenceCatalog(self.vectordb, DATA_DIR) if self.vectordb is not None else None

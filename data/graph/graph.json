@@ -730,32 +730,48 @@
   {
    "id": "fee_tuition_zh",
    "type": "Fee",
-   "name": "Tuition, Chinese-taught program",
+   "name": "Tuition",
    "topic": "fees",
    "sources": [
     "01_Undergraduate_Admission_Book_2026.md"
    ],
    "section": "Duration and Fees",
    "props": {
+    "program": "Chinese-taught undergraduate degree",
     "amount": 23000,
     "currency": "CNY",
     "period": "per year"
-   }
+   },
+   "evidence": [
+    {
+     "source_doc": "01_Undergraduate_Admission_Book_2026.md",
+     "section": "Duration and Fees",
+     "quote": "Chinese-taught program tuition: CNY 23,000 per year"
+    }
+   ]
   },
   {
    "id": "fee_tuition_en",
    "type": "Fee",
-   "name": "Tuition, English-taught program",
+   "name": "Tuition",
    "topic": "fees",
    "sources": [
     "01_Undergraduate_Admission_Book_2026.md"
    ],
    "section": "Duration and Fees",
    "props": {
+    "program": "English-taught undergraduate degree",
     "amount": 30000,
     "currency": "CNY",
     "period": "per year"
-   }
+   },
+   "evidence": [
+    {
+     "source_doc": "01_Undergraduate_Admission_Book_2026.md",
+     "section": "Duration and Fees",
+     "quote": "English-taught program tuition: CNY 30,000 per year"
+    }
+   ]
   },
   {
    "id": "fee_insurance",
@@ -1251,20 +1267,12 @@
    "props": {
     "min_words": 1000,
     "language_rule": "Written in the language of instruction applied for (Chinese or English)",
-    "applicant_fields": [
-     "Name",
-     "Nationality"
-    ],
-    "education_columns": [
-     "From",
-     "To",
-     "Full School Name",
-     "Degree",
-     "Major",
-     "Your Average Score (GPA)",
-     "Full Score"
-    ],
-    "note": "Questions 3 and 4 are the most important ones for master and PhD applicants"
+    "full_form": "/download/02_Personal_Statement_Template.md"
+   },
+   "asset": {
+    "filename": "02_Personal_Statement_Template.md",
+    "download_path": "/download/02_Personal_Statement_Template.md",
+    "kind": "local complete source file; application route, not a quoted document URL"
    }
   },
   {
@@ -1354,41 +1362,54 @@
   {
    "id": "form_sch",
    "type": "Form",
-   "name": "Application Form for BIT International Student Scholarship (New Student)",
+   "name": "Scholarship Application Form",
    "topic": "forms",
    "sources": [
     "03_BIT_International_Student_Scholarship_New_Student.md"
    ],
-   "section": "Scholarship Application Form",
+   "section": "Application requirements",
    "props": {
-    "languages": "Chinese and English versions",
-    "fields": [
-     "Passport Name",
-     "Passport No.",
-     "Chinese Name",
-     "Date of Birth",
-     "Gender",
-     "Nationality",
-     "Highest educational institution name",
-     "Average score of previous education",
-     "Program (Undergraduate / Master / Ph.D)",
-     "Email"
-    ],
-    "upload_format": "PDF or JPG, together with other award certificates"
-   }
+    "self_statement": "Studies and awards at highest institution; scholarship competitive advantage.",
+    "upload": "PDF or JPG"
+   },
+   "evidence": [
+    {
+     "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+     "section": "Self Statement",
+     "quote": "The applicant describes in detail their studies and awards at their highest educational institution, and explains their competitive advantage in applying for the scholarship."
+    },
+    {
+     "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+     "section": "Application requirements",
+     "quote": "Upload this form to the application system in PDF or JPG format, along with other award certificates."
+    }
+   ],
+   "asset": {
+    "filename": "03_BIT_International_Student_Scholarship_New_Student.md",
+    "download_path": "/download/03_BIT_International_Student_Scholarship_New_Student.md",
+    "kind": "local complete source file; application route, not a quoted document URL"
+   },
+   "available_languages": "Chinese and English"
   },
   {
    "id": "ss_self_statement",
    "type": "FormSection",
-   "name": "Self Statement (scholarship form)",
+   "name": "Self Statement",
    "topic": "forms",
    "sources": [
     "03_BIT_International_Student_Scholarship_New_Student.md"
    ],
-   "section": "Scholarship Application Form",
+   "section": "Self Statement",
    "props": {
-    "text": "The applicant describes in detail their studies and awards at their highest educational institution and explains their competitive advantage in applying for the scholarship. Chinese-taught applicants write in Chinese, English-taught applicants in English. The statement ends with the applicant's signature."
-   }
+    "text": "The applicant describes in detail their studies and awards at their highest educational institution, and explains their competitive advantage in applying for the scholarship."
+   },
+   "evidence": [
+    {
+     "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+     "section": "Self Statement",
+     "quote": "The applicant describes in detail their studies and awards at their highest educational institution, and explains their competitive advantage in applying for the scholarship."
+    }
+   ]
   },
   {
    "id": "pol_sch_basis",
@@ -1398,7 +1419,7 @@
    "sources": [
     "03_BIT_International_Student_Scholarship_New_Student.md"
    ],
-   "section": "Scholarship Application Form",
+   "section": "Application requirements",
    "props": {
     "text": "The scholarship is determined based on the applicant's materials, interview/exam results, and the school's evaluation."
    }
@@ -1414,16 +1435,12 @@
    "section": "Physical Examination Record",
    "props": {
     "note": "Bilingual (Chinese/English) medical form completed at a hospital and uploaded in the application system",
-    "applicant_fields": [
-     "Name",
-     "Sex",
-     "Birth date",
-     "Present mailing address",
-     "Blood type",
-     "Nationality",
-     "Birth place",
-     "Photo"
-    ]
+    "full_form": "/download/04_Physical_Examination_Record_for_Foreigner.md"
+   },
+   "asset": {
+    "filename": "04_Physical_Examination_Record_for_Foreigner.md",
+    "download_path": "/download/04_Physical_Examination_Record_for_Foreigner.md",
+    "kind": "local complete source file; application route, not a quoted document URL"
    }
   },
   {
@@ -1809,7 +1826,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Nomination and Application - eligibility",
+   "section": "Eligibility",
    "props": {
     "text": "Must be enrolled students from partner institutions."
    }
@@ -1822,7 +1839,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Nomination and Application - eligibility",
+   "section": "Eligibility",
    "props": {
     "text": "Undergraduate students must complete at least two semesters at their home institution; graduate students are not subject to this requirement."
    }
@@ -1835,7 +1852,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Nomination and Application - eligibility",
+   "section": "Eligibility",
    "props": {
     "text": "Must be non-Chinese citizens holding a valid foreign passport."
    }
@@ -1848,7 +1865,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Nomination and Application - deadlines",
+   "section": "Deadlines",
    "props": {
     "date": "May 15"
    }
@@ -1861,7 +1878,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Nomination and Application - deadlines",
+   "section": "Deadlines",
    "props": {
     "date": "November 15"
    }
@@ -1874,7 +1891,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Nomination and Application - deadlines",
+   "section": "Deadlines",
    "props": {
     "period": "March 1 to June 1 of the same year"
    }
@@ -1887,7 +1904,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Nomination and Application - deadlines",
+   "section": "Deadlines",
    "props": {
     "period": "October 15 to December 1 of the previous year"
    }
@@ -2087,7 +2104,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {
     "text": "IELTS >= 6.0 or TOEFL >= 85 or an equivalent qualification for English-taught programs (no requirement for native speakers)."
    }
@@ -2100,7 +2117,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {
     "text": "HSK 5 or above or an equivalent qualification for Chinese-taught programs (official test results required). No HSK level is required for the Intensive Chinese Language program."
    }
@@ -2113,7 +2130,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {
     "text": "English assessments conducted by universities are acceptable. However, during the interview BIT still evaluates the student's English proficiency; if the interviewer believes the student cannot communicate effectively in English, the student may still be rejected."
    }
@@ -2181,7 +2198,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "After applying",
+   "section": "Deferral",
    "props": {
     "text": "Admitted exchange students cannot apply for a deferral through the International Students Office. They must reapply through the home institution (the deferral counts against the nomination quota for the respective semester) and submit a new application on the BIT website."
    }
@@ -2189,15 +2206,26 @@
   {
    "id": "visa_x",
    "type": "Visa",
-   "name": "Student Visa (X1/X2)",
+   "name": "Student Visa",
    "topic": "exchange",
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Preparation Before Arrival - visa",
+   "section": "Visa application",
    "props": {
-    "text": "All students must apply at the Chinese Embassy or Consulate in their country. Any other type of visa is not accepted."
-   }
+    "applicants": "exchange students",
+    "types": "X1/X2",
+    "documents": "passport, Admission Letter and DQ/JW202 form",
+    "place": "Chinese Embassy or Consulate in their country",
+    "other_visa_types": "not accepted"
+   },
+   "evidence": [
+    {
+     "source_doc": "11_Exchange_Fact_Sheet.md",
+     "section": "Visa application",
+     "quote": "All students must apply for a Student Visa (X1/X2) at the Chinese Embassy or Consulate in their country with their passport, Admission Letter and DQ/JW202 form. Any other type of visa is not accepted."
+    }
+   ]
   },
   {
    "id": "ins_comprehensive",
@@ -2207,7 +2235,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Preparation Before Arrival - insurance",
+   "section": "Insurance",
    "props": {
     "provider": "Unichina International Insurance Brokers (Beijing) Co., Ltd",
     "website": "www.lxbx.net",
@@ -2224,7 +2252,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Preparation Before Arrival - insurance",
+   "section": "Insurance",
    "props": {
     "amount": 400,
     "currency": "CNY"
@@ -2238,7 +2266,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {
     "text": "Dormitory location is arranged based on the student's major, either at Liangxiang or Zhongguancun campus. No need to book in advance on the website; after arriving for registration, a teacher arranges accommodation. Exchange students may choose university accommodation or find an apartment outside on their own. The accommodation fee is payable once per semester upon registration."
    }
@@ -2351,7 +2379,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Upon Arrival - courses",
+   "section": "Reminders for major programs",
    "props": {
     "text": "The course schedule is sent to students by email right before the start of each semester. Course information may change before course registration."
    }
@@ -2364,7 +2392,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Upon Arrival - courses",
+   "section": "Reminders for major programs",
    "props": {
     "text": "Some courses may have limited enrollment."
    }
@@ -2377,10 +2405,18 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Upon Arrival - courses",
+   "section": "Reminders for major programs",
    "props": {
+    "program_scope": "MBA program only",
     "text": "Courses in the MBA program are limited to graduate students with an MBA background."
-   }
+   },
+   "evidence": [
+    {
+     "source_doc": "11_Exchange_Fact_Sheet.md",
+     "section": "Reminders for major programs",
+     "quote": "Courses in the MBA program are limited to graduate students with an MBA background."
+    }
+   ]
   },
   {
    "id": "pol_ex_own_school",
@@ -2390,7 +2426,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Upon Arrival - courses",
+   "section": "Reminders for major programs",
    "props": {
     "text": "Exchange students can only choose courses within the relevant school."
    }
@@ -2403,7 +2439,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Upon Arrival - courses",
+   "section": "Learning Agreement",
    "props": {
     "text": "Each university requires students to complete a Learning Agreement to confirm intended course selections. Due to limits in course capacity and availability, final enrollment depends on actual circumstances, so BIT cannot guarantee enrollment in all preferred courses."
    }
@@ -2416,7 +2452,7 @@
    "sources": [
     "11_Exchange_Fact_Sheet.md"
    ],
-   "section": "Upon Arrival - courses",
+   "section": "Registration",
    "props": {
     "text": "Students must arrive at BIT by the registration deadline. Late arrivals will not be accepted, regardless of the reason."
    }
@@ -4730,6 +4766,199 @@
     "term_raw": "March",
     "program": "prog_iet"
    }
+  },
+  {
+   "id": "sch_applicant_fields",
+   "type": "FormSection",
+   "name": "Information the applicant fills in",
+   "topic": "forms",
+   "sources": [
+    "03_BIT_International_Student_Scholarship_New_Student.md"
+   ],
+   "section": "Information the applicant fills in",
+   "props": {
+    "fields": [
+     "Passport Name",
+     "Passport No.",
+     "Chinese Name",
+     "Date of Birth",
+     "Gender",
+     "Nationality",
+     "Highest educational institution name",
+     "Average score of previous education",
+     "Program (Undergraduate / Master / Ph.D)",
+     "Email"
+    ]
+   },
+   "evidence": [
+    {
+     "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+     "section": "Information the applicant fills in",
+     "quote": "| Field | Notes |\n|---|---|\n| Passport Name | as in the passport |\n| Passport No. | |\n| Chinese Name | |\n| Date of Birth | |\n| Gender | |\n| Nationality | |\n| Highest educational institution name | |\n| Average score of previous education | |\n| Program | choose one: Undergraduate, Master, Ph.D |\n| Email | |"
+    }
+   ]
+  },
+  {
+   "id": "sch_statement_language",
+   "type": "Rule",
+   "name": "Self Statement language and signature",
+   "topic": "forms",
+   "sources": [
+    "03_BIT_International_Student_Scholarship_New_Student.md"
+   ],
+   "section": "Self Statement",
+   "props": {
+    "text": "Chinese-taught applicants write in Chinese; English-taught applicants write in English. Applicant signature required."
+   },
+   "evidence": [
+    {
+     "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+     "section": "Self Statement",
+     "quote": "- Applicants to Chinese-taught programs write the self statement in Chinese.\n- Applicants to English-taught programs write the self statement in English.\n- The statement ends with the signature of the applicant."
+    }
+   ]
+  },
+  {
+   "id": "sch_upload",
+   "type": "Rule",
+   "name": "Upload requirements",
+   "topic": "forms",
+   "sources": [
+    "03_BIT_International_Student_Scholarship_New_Student.md"
+   ],
+   "section": "Application requirements",
+   "props": {
+    "formats": "PDF or JPG",
+    "attachments": "other award certificates"
+   },
+   "evidence": [
+    {
+     "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+     "section": "Application requirements",
+     "quote": "Upload this form to the application system in PDF or JPG format, along with other award certificates."
+    }
+   ]
+  },
+  {
+   "id": "ps_applicant_fields",
+   "type": "FormSection",
+   "name": "Applicant details",
+   "topic": "forms",
+   "sources": [
+    "02_Personal_Statement_Template.md"
+   ],
+   "section": "Applicant details",
+   "props": {
+    "fields": [
+     "Name",
+     "Nationality"
+    ]
+   },
+   "evidence": [
+    {
+     "source_doc": "02_Personal_Statement_Template.md",
+     "section": "Applicant details",
+     "quote": "- Name\n- Nationality"
+    }
+   ]
+  },
+  {
+   "id": "ps_education_fields",
+   "type": "FormSection",
+   "name": "Education Background",
+   "topic": "forms",
+   "sources": [
+    "02_Personal_Statement_Template.md"
+   ],
+   "section": "Education Background (starting from high school)",
+   "props": {
+    "columns": [
+     "From",
+     "To",
+     "Full School Name",
+     "Degree",
+     "Major",
+     "Your Average Score (GPA)",
+     "Full Score"
+    ]
+   },
+   "evidence": [
+    {
+     "source_doc": "02_Personal_Statement_Template.md",
+     "section": "Education Background (starting from high school)",
+     "quote": "| Column | Description |\n|---|---|\n| From | start date |\n| To | end date |\n| Full School Name | full name of the school attended |\n| Degree | e.g. High school, Bachelor |\n| Major | field of study |\n| Your Average Score (GPA) | the applicant's average score |\n| Full Score | the maximum possible score |"
+    }
+   ]
+  },
+  {
+   "id": "ps_graduate_priority",
+   "type": "Rule",
+   "name": "Master and PhD question priority",
+   "topic": "forms",
+   "sources": [
+    "02_Personal_Statement_Template.md"
+   ],
+   "section": "Requirements",
+   "props": {
+    "text": "Questions 3 and 4 are the most important ones for master and PhD applicants"
+   },
+   "evidence": [
+    {
+     "source_doc": "02_Personal_Statement_Template.md",
+     "section": "Requirements",
+     "quote": "Questions 3 and 4 are the most important ones for master and PhD degree program applicants."
+    }
+   ]
+  },
+  {
+   "id": "physical_applicant_fields",
+   "type": "FormSection",
+   "name": "Applicant details",
+   "topic": "health",
+   "sources": [
+    "04_Physical_Examination_Record_for_Foreigner.md"
+   ],
+   "section": "Applicant details (filled in by the applicant)",
+   "props": {
+    "fields": [
+     "Name",
+     "Sex",
+     "Birth date",
+     "Present mailing address",
+     "Blood type",
+     "Nationality",
+     "Birth place",
+     "Photo"
+    ]
+   },
+   "evidence": [
+    {
+     "source_doc": "04_Physical_Examination_Record_for_Foreigner.md",
+     "section": "Applicant details (filled in by the applicant)",
+     "quote": "Name, sex (male/female), birth date (day-month-year), present mailing address, blood type, nationality, birth place, and a photo."
+    }
+   ]
+  },
+  {
+   "id": "exchange_mba_program",
+   "type": "Program",
+   "name": "MBA program",
+   "topic": "courses",
+   "sources": [
+    "11_Exchange_Fact_Sheet.md"
+   ],
+   "section": "Reminders for major programs",
+   "props": {
+    "level": "graduate",
+    "required_background": "MBA"
+   },
+   "evidence": [
+    {
+     "source_doc": "11_Exchange_Fact_Sheet.md",
+     "section": "Reminders for major programs",
+     "quote": "Courses in the MBA program are limited to graduate students with an MBA background."
+    }
+   ]
   }
  ],
  "edges": [
@@ -6105,7 +6334,7 @@
    "relation": "HAS_SECTION",
    "target": "ss_self_statement",
    "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
-   "section": "Scholarship Application Form",
+   "section": "Self Statement",
    "props": {}
   },
   {
@@ -6385,7 +6614,7 @@
    "relation": "MUST_SATISFY",
    "target": "rule_ex_partner",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Nomination and Application - eligibility",
+   "section": "Eligibility",
    "props": {}
   },
   {
@@ -6393,7 +6622,7 @@
    "relation": "MUST_SATISFY",
    "target": "rule_ex_two_sem",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Nomination and Application - eligibility",
+   "section": "Eligibility",
    "props": {}
   },
   {
@@ -6401,7 +6630,7 @@
    "relation": "MUST_SATISFY",
    "target": "rule_ex_passport",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Nomination and Application - eligibility",
+   "section": "Eligibility",
    "props": {}
   },
   {
@@ -6409,7 +6638,7 @@
    "relation": "HAS_NOMINATION_DEADLINE",
    "target": "dl_ex_fall_nom",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Nomination and Application - deadlines",
+   "section": "Deadlines",
    "props": {}
   },
   {
@@ -6417,7 +6646,7 @@
    "relation": "HAS_APPLICATION_PERIOD",
    "target": "ap_ex_fall",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Nomination and Application - deadlines",
+   "section": "Deadlines",
    "props": {}
   },
   {
@@ -6425,7 +6654,7 @@
    "relation": "HAS_NOMINATION_DEADLINE",
    "target": "dl_ex_spring_nom",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Nomination and Application - deadlines",
+   "section": "Deadlines",
    "props": {}
   },
   {
@@ -6433,7 +6662,7 @@
    "relation": "HAS_APPLICATION_PERIOD",
    "target": "ap_ex_spring",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Nomination and Application - deadlines",
+   "section": "Deadlines",
    "props": {}
   },
   {
@@ -6669,7 +6898,7 @@
    "relation": "HAS_LANGUAGE_REQUIREMENT",
    "target": "req_en_exchange",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {}
   },
   {
@@ -6677,7 +6906,7 @@
    "relation": "HAS_LANGUAGE_REQUIREMENT",
    "target": "req_zh_exchange",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {}
   },
   {
@@ -6685,7 +6914,7 @@
    "relation": "FOR_MEDIUM",
    "target": "med_en",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {}
   },
   {
@@ -6693,7 +6922,7 @@
    "relation": "FOR_MEDIUM",
    "target": "med_zh",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {}
   },
   {
@@ -6701,7 +6930,7 @@
    "relation": "ACCEPTS_TEST",
    "target": "test_ielts",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {
     "min_score": 6.0
    }
@@ -6711,7 +6940,7 @@
    "relation": "ACCEPTS_TEST",
    "target": "test_toefl",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {
     "min_score": 85
    }
@@ -6721,7 +6950,7 @@
    "relation": "ACCEPTS_TEST",
    "target": "test_hsk",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {
     "level": 5
    }
@@ -6731,7 +6960,7 @@
    "relation": "PROVES",
    "target": "req_en_exchange",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {}
   },
   {
@@ -6739,7 +6968,7 @@
    "relation": "PROVES",
    "target": "req_zh_exchange",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {}
   },
   {
@@ -6747,7 +6976,7 @@
    "relation": "HAS_POLICY",
    "target": "pol_ex_interview_english",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Application and Supporting Documents - language proof",
+   "section": "Application and Supporting Documents",
    "props": {}
   },
   {
@@ -6795,7 +7024,7 @@
    "relation": "HAS_POLICY",
    "target": "pol_ex_deferral",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "After applying",
+   "section": "Deferral",
    "props": {}
   },
   {
@@ -6803,7 +7032,7 @@
    "relation": "MUST_HAVE_VISA",
    "target": "visa_x",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - visa",
+   "section": "Visa application",
    "props": {}
   },
   {
@@ -6811,7 +7040,7 @@
    "relation": "REQUIRES_DOC",
    "target": "doc_passport",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - visa",
+   "section": "Visa application",
    "props": {}
   },
   {
@@ -6819,7 +7048,7 @@
    "relation": "REQUIRES_DOC",
    "target": "doc_admission_letter",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - visa",
+   "section": "Visa application",
    "props": {}
   },
   {
@@ -6827,7 +7056,7 @@
    "relation": "REQUIRES_DOC",
    "target": "doc_dq_jw202",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - visa",
+   "section": "Visa application",
    "props": {}
   },
   {
@@ -6835,7 +7064,7 @@
    "relation": "PRODUCES",
    "target": "visa_x",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - visa",
+   "section": "Visa application",
    "props": {}
   },
   {
@@ -6843,7 +7072,7 @@
    "relation": "MUST_BUY",
    "target": "ins_comprehensive",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - insurance",
+   "section": "Insurance",
    "props": {}
   },
   {
@@ -6851,7 +7080,7 @@
    "relation": "HAS_FEE",
    "target": "fee_insurance",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - insurance",
+   "section": "Insurance",
    "props": {}
   },
   {
@@ -6859,7 +7088,7 @@
    "relation": "INCURS_FEE",
    "target": "fee_residence_x1",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - insurance",
+   "section": "Insurance",
    "props": {}
   },
   {
@@ -6867,7 +7096,7 @@
    "relation": "INCURS_FEE",
    "target": "fee_insurance",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - insurance",
+   "section": "Insurance",
    "props": {}
   },
   {
@@ -6875,7 +7104,7 @@
    "relation": "OFFERS_ROOM",
    "target": "room_zgc_2",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {}
   },
   {
@@ -6883,7 +7112,7 @@
    "relation": "OFFERS_ROOM",
    "target": "room_zgc_3",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {}
   },
   {
@@ -6891,7 +7120,7 @@
    "relation": "OFFERS_ROOM",
    "target": "room_zgc_4",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {}
   },
   {
@@ -6899,7 +7128,7 @@
    "relation": "OFFERS_ROOM",
    "target": "room_lx_2",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {}
   },
   {
@@ -6907,7 +7136,7 @@
    "relation": "OFFERS_ROOM",
    "target": "room_lx_3",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {}
   },
   {
@@ -6915,7 +7144,7 @@
    "relation": "OFFERS_ROOM",
    "target": "room_lx_4",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {}
   },
   {
@@ -6923,7 +7152,7 @@
    "relation": "ELIGIBLE_FOR_ACCOMMODATION",
    "target": "campus_zgc",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {}
   },
   {
@@ -6931,7 +7160,7 @@
    "relation": "ELIGIBLE_FOR_ACCOMMODATION",
    "target": "campus_lx",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {}
   },
   {
@@ -6939,7 +7168,7 @@
    "relation": "HAS_POLICY",
    "target": "pol_ex_dorm",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Preparation Before Arrival - accommodation",
+   "section": "Accommodation",
    "props": {}
   },
   {
@@ -7053,7 +7282,7 @@
    "relation": "HAS_POLICY",
    "target": "pol_ex_schedule",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Upon Arrival - courses",
+   "section": "Reminders for major programs",
    "props": {}
   },
   {
@@ -7061,15 +7290,7 @@
    "relation": "HAS_POLICY",
    "target": "pol_ex_limited",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Upon Arrival - courses",
-   "props": {}
-  },
-  {
-   "source": "ex_grad",
-   "relation": "HAS_POLICY",
-   "target": "pol_ex_mba",
-   "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Upon Arrival - courses",
+   "section": "Reminders for major programs",
    "props": {}
   },
   {
@@ -7077,7 +7298,7 @@
    "relation": "HAS_POLICY",
    "target": "pol_ex_own_school",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Upon Arrival - courses",
+   "section": "Reminders for major programs",
    "props": {}
   },
   {
@@ -7085,7 +7306,7 @@
    "relation": "HAS_POLICY",
    "target": "pol_ex_learning_agreement",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Upon Arrival - courses",
+   "section": "Learning Agreement",
    "props": {}
   },
   {
@@ -7093,7 +7314,7 @@
    "relation": "HAS_POLICY",
    "target": "pol_ex_late_arrival",
    "source_doc": "11_Exchange_Fact_Sheet.md",
-   "section": "Upon Arrival - courses",
+   "section": "Registration",
    "props": {}
   },
   {
@@ -9167,6 +9388,86 @@
    "source_doc": "12_Exchange_English_Taught_Course_Catalogue_2026.md",
    "section": "Course Catalogue",
    "props": {}
+  },
+  {
+   "source": "form_sch",
+   "relation": "HAS_SECTION",
+   "target": "sch_applicant_fields",
+   "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+   "section": "Information the applicant fills in",
+   "props": {}
+  },
+  {
+   "source": "form_sch",
+   "relation": "HAS_REQUIREMENT",
+   "target": "sch_statement_language",
+   "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+   "section": "Self Statement",
+   "props": {}
+  },
+  {
+   "source": "form_sch",
+   "relation": "HAS_REQUIREMENT",
+   "target": "sch_upload",
+   "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+   "section": "Application requirements",
+   "props": {}
+  },
+  {
+   "source": "ss_self_statement",
+   "relation": "HAS_REQUIREMENT",
+   "target": "sch_statement_language",
+   "source_doc": "03_BIT_International_Student_Scholarship_New_Student.md",
+   "section": "Self Statement",
+   "props": {}
+  },
+  {
+   "source": "form_ps",
+   "relation": "HAS_SECTION",
+   "target": "ps_applicant_fields",
+   "source_doc": "02_Personal_Statement_Template.md",
+   "section": "Applicant details",
+   "props": {}
+  },
+  {
+   "source": "form_ps",
+   "relation": "HAS_SECTION",
+   "target": "ps_education_fields",
+   "source_doc": "02_Personal_Statement_Template.md",
+   "section": "Education Background (starting from high school)",
+   "props": {}
+  },
+  {
+   "source": "form_ps",
+   "relation": "HAS_REQUIREMENT",
+   "target": "ps_graduate_priority",
+   "source_doc": "02_Personal_Statement_Template.md",
+   "section": "Requirements",
+   "props": {}
+  },
+  {
+   "source": "form_phys",
+   "relation": "HAS_SECTION",
+   "target": "physical_applicant_fields",
+   "source_doc": "04_Physical_Examination_Record_for_Foreigner.md",
+   "section": "Applicant details (filled in by the applicant)",
+   "props": {}
+  },
+  {
+   "source": "ex_grad",
+   "relation": "INCLUDES_PROGRAM",
+   "target": "exchange_mba_program",
+   "source_doc": "11_Exchange_Fact_Sheet.md",
+   "section": "Reminders for major programs",
+   "props": {}
+  },
+  {
+   "source": "exchange_mba_program",
+   "relation": "HAS_POLICY",
+   "target": "pol_ex_mba",
+   "source_doc": "11_Exchange_Fact_Sheet.md",
+   "section": "Reminders for major programs",
+   "props": {}
   }
  ],
  "schema": {
@@ -9177,9 +9478,9 @@
    "TeachingMedium": 2,
    "Subject": 2,
    "Exam": 1,
-   "Program": 8,
+   "Program": 9,
    "ApplicantType": 2,
-   "Rule": 7,
+   "Rule": 10,
    "Website": 4,
    "Test": 4,
    "LanguageRequirement": 4,
@@ -9197,7 +9498,7 @@
    "Person": 4,
    "Form": 3,
    "FormQuestion": 6,
-   "FormSection": 6,
+   "FormSection": 10,
    "Disease": 21,
    "MedicalTest": 3,
    "Term": 2,
@@ -9248,7 +9549,7 @@
    "USES_TEMPLATE": 3,
    "HAS_QUESTION": 6,
    "REQUIRES_FORM": 1,
-   "HAS_SECTION": 6,
+   "HAS_SECTION": 10,
    "ASKS_ABOUT": 14,
    "MUST_NOT_BE_FOUND": 8,
    "INCLUDES_TEST": 3,
@@ -9268,10 +9569,16 @@
    "CAN_TAKE": 3,
    "EXCLUDES": 1,
    "NO_HSK_REQUIRED": 1,
-   "INCLUDES_PROGRAM": 6,
+   "INCLUDES_PROGRAM": 7,
    "HAS_EXCHANGE_COURSE": 105,
    "OFFERED_IN": 105,
-   "TAUGHT_BY": 39
+   "TAUGHT_BY": 39,
+   "HAS_REQUIREMENT": 4
+  },
+  "revision": {
+   "version": "source-aligned-3",
+   "base_sha256": "67372981f179a0b8fa1e2af81101fdf5a6a6f79c3763bbdd0edf7ddf16cfd8fb",
+   "notes": "Compact scoped facts, real section labels, decomposed form fields and explicit MBA program scope. Evidence quotations are exact audit metadata. Asset download paths describe existing local files, not external document claims. The scholarship form summary is compacted; languages and the local file route remain in node metadata. Upload formats are a scoped field node rather than a second repeated form name; accepted values and attachments are unchanged."
   }
  }
 }
