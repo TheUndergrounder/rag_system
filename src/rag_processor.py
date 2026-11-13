@@ -8,13 +8,16 @@ lines; without them the processor works exactly as before (CLI, scripts,
 tests) and the lines are tagged with ``-``.
 """
 import logging
+import os
 import time
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 
+from src.agentic_rag import focus_answer, is_refusal, recover_answer
 from src.database import VectorStoreManager
 from src.llm_wrapper import LocalLLM
 from src.intent_classifier import get_intent
+from src.query_transform import restore_question, retrieve_candidates
 from src.search import make_prompt, get_general_response
 from src.config import (
     RERANK_ENABLED, RETRIEVE_K, TOP_K, RELEVANCE_THRESHOLD, ABSTAIN_MESSAGE,
@@ -94,20 +97,49 @@ class RAGProcessor:
             return ""
         return "\n".join(lines) + "\n\n"
 
-    def process(self, query: str, k: int = 3,
-                history: Optional[List[dict]] = None,
-                request_id: Optional[str] = None,
-                session_id: Optional[str] = None) -> Dict[str, Any]:
+    def _rank_candidates(self, query, candidates):
+        if self.reranker is not None and candidates:
+            graph_candidates = {
+                doc.id: doc for doc in candidates if "graph_original_text" in doc.metadata
+            }
+            ranking_candidates = [
+                doc.model_copy(update={"page_content": doc.metadata["graph_original_text"]})
+                if "graph_original_text" in doc.metadata else doc
+                for doc in candidates
+            ]
+            ranked = self.reranker.rerank(query, ranking_candidates, top_k=TOP_K)
+            return [(graph_candidates.get(doc.id, doc), score) for doc, score in ranked]
+        return [(doc, None) for doc in candidates[:TOP_K]]
+
+    @staticmethod
+    def _relevant(ranked):
+        if ranked and ranked[0][1] is not None:
+            return [(doc, score) for doc, score in ranked if score >= RELEVANCE_THRESHOLD]
+        return ranked
+
+    def process(
+        self,
+        query: str,
+        k: int = 3,
+        history: Optional[List[dict]] = None,
+        *,
+        retrieval_mode: str | None = None,
+        request_id: Optional[str] = None,
+        session_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+      
         """
         Main query processing method.
         Returns a dict with the answer and the source fragments.
         """
         history_block = self._format_history(history)
+        search_question = restore_question(
+            query, history, generate=self.llm.generate if self.llm else None,
+        )
 
         start = time.perf_counter()
-        intent = get_intent(query)
+        intent = get_intent(search_question)
         log_intent(request_id, session_id, intent, _ms(start))
-
         result = {
             "query": query,
             "intent": intent,
@@ -121,7 +153,7 @@ class RAGProcessor:
             log_prompt_text(request_id, session_id, prompt)
 
             start = time.perf_counter()
-            result["answer"] = self.llm.generate(prompt) if self.llm else prompt
+            result["answer"] = get_general_response(search_question)
             log_answer(request_id, session_id, len(result["answer"] or ""), _ms(start))
             log_answer_text(request_id, session_id, result["answer"] or "")
 
@@ -134,14 +166,23 @@ class RAGProcessor:
             log_answer_text(request_id, session_id, result["answer"])
             log_sources(request_id, session_id, [])
             return result
+        mode = os.getenv("RAG_RETRIEVAL_MODE", "baseline") if retrieval_mode is None else retrieval_mode
+        agentic = mode == "agentic"
+        if agentic and self.llm is None:
+            raise RuntimeError("Agentic retrieval requires a language model")
 
-        # 1. Broad candidate retrieval with the bi-encoder
+        # 1. Broad candidate retrieval (baseline or agentic, dispatched by mode)
         start = time.perf_counter()
-        pairs = self.vectordb.similarity_search_with_score(
-            query, k=RETRIEVE_K if self.reranker else max(k, TOP_K)
+        candidate_k = RETRIEVE_K if self.reranker else max(k, TOP_K)
+        candidates = retrieve_candidates(
+            search_question,
+            k=candidate_k,
+            vectordb=self.vectordb,
+            embeddings=self.manager.embeddings,
+            generate=self.llm.generate if self.llm else None,
+            mode="baseline" if agentic else mode,
         )
         retrieve_ms = _ms(start)
-        candidates = [doc for doc, _ in pairs]
         log_retrieval(
             request_id, session_id, Path(MODEL_NAME).name, len(candidates), retrieve_ms
         )
@@ -153,36 +194,26 @@ class RAGProcessor:
                     "source": (d.metadata or {}).get("source", "?"),
                     "heading": (d.metadata or {}).get("heading", ""),
                     "type": (d.metadata or {}).get("type", "text"),
-                    "dist": round(float(score), 4),
                     "text": d.page_content,
                 }
-                for d, score in pairs
+                for d in candidates
             ],
         )
 
-        # 2. Rerank with the cross-encoder -> [(doc, score 0..1)] by relevance
+        # 2. Rerank -> [(doc, score 0..1)] by relevance
         start = time.perf_counter()
-        if self.reranker is not None and candidates:
-            ranked = self.reranker.rerank(query, candidates, top_k=TOP_K)
-        else:
-            # Fallback without reranker: take the top results as-is, score unknown (None)
-            ranked = [(d, None) for d in candidates[:TOP_K]]
+        ranked = self._rank_candidates(search_question, candidates)
         rerank_ms = _ms(start)
 
         best_score = ranked[0][1] if ranked and ranked[0][1] is not None else None
-        abstained = best_score is not None and best_score < RELEVANCE_THRESHOLD
-
-        # 3. Into the prompt - only relevant chunks (above the threshold), at least the best one.
-        if best_score is not None:
-            selected = [(d, s) for d, s in ranked if s >= RELEVANCE_THRESHOLD] or [ranked[0]]
-        else:
-            selected = ranked
+        selected = self._relevant(ranked)
+        abstained = not selected
 
         log_rerank(
             request_id,
             session_id,
             Path(RERANK_MODEL).name if self.reranker else "(disabled)",
-            kept=0 if abstained else len(selected),
+            kept=len(selected),
             best_score=round(best_score, 4) if best_score is not None else None,
             threshold=RELEVANCE_THRESHOLD,
             abstained=abstained,
@@ -203,24 +234,52 @@ class RAGProcessor:
             ],
         )
 
-        # 4. Relevance threshold: if even the best candidate is irrelevant -
-        #    honest refusal WITHOUT calling the LLM (the model doesn't make things up from junk context).
+        # 3. Abstain without an LLM call when nothing relevant was found
         if abstained:
-            result["answer"] = ABSTAIN_MESSAGE
-            log_answer(request_id, session_id, len(ABSTAIN_MESSAGE))
-            log_answer_text(request_id, session_id, ABSTAIN_MESSAGE)
-            log_sources(request_id, session_id, [])
-            return result
+            answer = ABSTAIN_MESSAGE
+            log_answer(request_id, session_id, len(answer))
+            log_answer_text(request_id, session_id, answer)
+        else:
+            prompt = history_block + make_prompt([doc for doc, _ in selected], search_question)
+            log_prompt(request_id, session_id, len(prompt))
+            log_prompt_text(request_id, session_id, prompt)
+            start = time.perf_counter()
+            answer = self.llm.generate(prompt)
+            log_answer(request_id, session_id, len(answer or ""), _ms(start))
+            log_answer_text(request_id, session_id, answer or "")
 
-        docs = [d for d, _ in selected]
-        prompt = history_block + make_prompt(docs, query)
-        log_prompt(request_id, session_id, len(prompt))
-        log_prompt_text(request_id, session_id, prompt)
-
-        start = time.perf_counter()
-        answer = self.llm.generate(prompt)
-        log_answer(request_id, session_id, len(answer or ""), _ms(start))
-        log_answer_text(request_id, session_id, answer or "")
+        # 4. Agentic refinement / recovery
+        if agentic:
+            try:
+                recovery = focus_answer(
+                    search_question,
+                    answer,
+                    selected,
+                    generate=self.llm.generate,
+                    abstain_message=ABSTAIN_MESSAGE,
+                )
+            except Exception:
+                logger.warning("Focused answer refinement failed.", exc_info=True)
+                recovery = None
+            if recovery is None and is_refusal(answer, ABSTAIN_MESSAGE):
+                try:
+                    recovery = recover_answer(
+                        search_question,
+                        selected,
+                        ranked,
+                        vectordb=self.vectordb,
+                        limit=TOP_K,
+                        generate=self.llm.generate,
+                    )
+                except Exception:
+                    logger.warning(
+                        "Agentic recovery failed; returning the initial refusal.",
+                        exc_info=True,
+                    )
+            if recovery:
+                answer, selected = recovery.answer, [recovery.source]
+                log_answer(request_id, session_id, len(answer or ""))
+                log_answer_text(request_id, session_id, answer or "")
 
         sources = []
         for doc, score in selected:

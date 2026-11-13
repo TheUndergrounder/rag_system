@@ -1,11 +1,12 @@
 # RAG Admission Assistant (Beijing Institute of Technology)
 
-AI assistant for university-admission questions, built as a Retrieval-Augmented Generation (RAG) system with a local LLM. It answers from the local admission documents, honestly refuses when the documents don't contain the answer, and remembers the dialogue history per session via Redis.
+AI assistant for university-admission questions, built as a Retrieval-Augmented Generation (RAG) system with a local LLM. It uses local admission documents, supports evidence-based refusals, and remembers dialogue history per session via Redis. Retrieval and answer checks reduce errors but do not guarantee factual correctness.
 
 ## Features
 
 - **RAG pipeline**: chunked documents → ChromaDB vector store → bi-encoder retrieval (`bge-base-en-v1.5`) → cross-encoder reranking (`bge-reranker-v2-m3`).
-- **Anti-hallucination**: relevance threshold + calibrated reranker score; the model refuses instead of inventing facts.
+- **Retrieval modes**: baseline, question rewriting, HyDE, bounded agentic retrieval, and graph retrieval.
+- **Answer safeguards**: relevance filtering, a fixed refusal for `GENERAL` requests, and additional evidence checks in agentic mode.
 - **Intent classifier**: `LogisticRegression` (scikit-learn) routes queries into `GENERAL` vs admission-related intents.
 - **Persistent memory**: per-session dialogue history and long-term facts stored in Redis (`redis-py`, async).
 - **Web UI + REST API**: FastAPI backend (port 8000) and a LAN chat client (port 8080).
@@ -59,7 +60,7 @@ docker run -d --name redis-memory -p 6379:6379 redis
 
 ## Configuration
 
-All settings live in `src/config.py` and are read from environment variables (a `.env` file at the project root is loaded automatically). Key variables and defaults:
+Settings are read from environment variables; most are defined in `src/config.py`, while retrieval modules read `RAG_RETRIEVAL_MODE` and `GRAPH_PATH` directly. A `.env` file at the project root is loaded automatically. Key variables and defaults:
 
 | Variable | Default | Description |
 |---|---|---|
@@ -71,8 +72,102 @@ All settings live in `src/config.py` and are read from environment variables (a 
 | `LLM_MAX_TOKENS` | `512` | Max generated tokens |
 | `EMBEDDING_MODEL_PATH` | `models/bge-base-en-v1.5` | Embedding model path |
 | `RERANK_MODEL` | `models/bge-reranker-v2-m3` | Reranker model path |
+| `RAG_RETRIEVAL_MODE` | `baseline` | `baseline`, `rewrite`, `hyde`, `agentic`, or `graph` |
+| `GRAPH_PATH` | `data/graph/graph.json` | Immutable graph JSON used by graph retrieval |
+| `RERANK_ENABLED` | `True` | Enable cross-encoder reranking |
+| `RETRIEVE_K` | `20` | Candidate count before reranking |
+| `TOP_K` | `3` | Maximum selected passage count |
+| `RELEVANCE_THRESHOLD` | `0.52` | Minimum accepted reranker score |
 | `DATA_DIR` | `data` | Source documents directory |
 | `DB_DIR` | `chroma_db` | ChromaDB persistence directory |
+
+## Retrieval modes
+
+The default is `baseline`. Set `RAG_RETRIEVAL_MODE` before starting the application,
+or override it for a Python call with
+`processor.process(question, history=history, retrieval_mode="graph")`.
+The HTTP query body does not expose a per-request mode selector. All modes use
+the same local answer model; they are retrieval strategies, not five different LLMs.
+
+| Mode | How it works | Main limitations |
+|---|---|---|
+| `baseline` | Embeds the question, retrieves similar ChromaDB chunks, reranks them, and generates an answer from the selected passages. | Similarity can confuse related forms, applicant categories, and table rows. Top-k selection and the relevance threshold can discard necessary evidence. |
+| `rewrite` | Generates a short English search query, then retrieves original passages with that query. Reranking and answering use the restored user question. | Adds a generation call and can lose constraints or change intent. It showed no accuracy gain over baseline on the fixed development corpus. |
+| `hyde` | Generates a hypothetical admissions passage, embeds it, and retrieves original passages by that vector. The hypothetical passage is not supplied as evidence for the final answer. | Adds generation work and can shift retrieval toward an incorrect interpretation. Instructions against invented dates or amounts are not a correctness guarantee. It showed no gain on the fixed development corpus. |
+| `agentic` | Starts with baseline retrieval, proposes an answer from focused paragraphs or table rows with headers, and audits replacements. After an unresolved refusal, it can make at most one additional targeted keyword search. | This is a bounded refinement workflow. The same LLM proposes and audits answers, so correlated mistakes remain possible. Numerical, unit, row, and qualifier checks are partial safeguards, and extra calls add time and tokens. |
+| `graph` | Links question terms and aliases to graph entities, traverses up to two hops, and selects indexed source passages using node and edge provenance. Original passages are reranked before graph facts accompany them for answering. | Coverage depends on the supplied graph, lexical entity matching, provenance, and the current index. There is no automatic dense-search fallback. Relevant facts or exceptions may be omitted, and the LLM can still misread a correct table. |
+
+### Shared history and refusal behavior
+
+When history is provided, all five modes first restore missing question context.
+The original request is retained and a short context is appended for intent
+classification, retrieval, reranking, and answering. Restoration reads at most
+12 recent messages and 6000 history characters. Invalid, empty, or `None`-like
+context falls back to the original question. Without history, this stage makes
+no model call. It does not fetch Redis itself; the caller supplies the history.
+
+Requests classified as `GENERAL` receive a fixed scope refusal without retrieval
+or answer generation. A request with history can still require the preceding
+restoration call. This policy depends on intent classification: it does not
+guarantee that every off-topic request is classified correctly.
+
+All modes use the shared reranker and relevance threshold when reranking is
+enabled. A high threshold can cause false refusals; a low threshold can admit
+unrelated evidence. Scores are relevance signals, not probabilities that the
+final answer is correct. Correct retrieval also does not guarantee that the
+answer model follows the relevant exception or table row.
+
+### Graph data and provenance
+
+The supplied `data/graph/graph.json` contains 329 nodes and 537 edges and is stored
+unchanged. It is manually curated reference data, not automatically regenerated
+from the documents. Neo4j is not required: the graph is loaded into memory.
+Source filenames in the graph must match the indexed passage metadata; graph
+mode still requires the document index. Keep the graph and index consistent when
+source documents change, and restart the application after replacing a graph
+file because graph instances are cached.
+
+The shared reranker scores original source text without graph supplements.
+For answer generation, up to four facts with a combined 600-character budget
+are added when their section overlaps the passage heading or an entity name
+matches the passage. These heuristics can include unrelated facts or omit
+important conditions. Facts retain their supplied values and provenance and
+are marked as additions rather than quotations from the passage.
+
+Missing graph relations do not establish negative answers. Original passages
+provide conditions omitted by the graph and resolve conflicts. Shared nodes,
+coarse section labels, and positive-only coverage relations require particular
+care when comparing degree and exchange requirements or scholarship benefits.
+
+### Evaluation scope and known failures
+
+`data/questions/admissions_benchmark_v1.json` is the fixed general comparison
+corpus: 38 standalone in-scope questions, two history follow-ups, and ten
+off-topic requests. `conversational_admissions_v1.json` is the separate dialogue
+regression corpus. These files are evaluation inputs, not admission sources.
+Expected answers must never be added to the retrieval index.
+
+Development comparisons used only the six documents directly in `data`, not
+`data/bit` or other subdirectories. Retrieval coverage and answer correctness
+were assessed separately. The manually curated graph adds human annotation,
+so its comparison with dense retrieval measures representation differences as
+well as the retrieval algorithm. The corpora have been used during development
+and are not held-out tests.
+
+Development runs used 20 candidates, top-3 selection, a single sigmoid, and a
+relevance threshold of 0.08. The application default threshold remains 0.52.
+The benchmark harness supplied its own reranker wrapper, so these runs do not
+validate the default reranker configuration end to end. Reproducing scores
+requires matching the model, activation, threshold, index, and inference runtime.
+
+Known failures include unnecessary refusals despite sufficient evidence,
+mixing scholarship and exchange statement requirements, dropping language-test
+exceptions, and choosing another course row or semester. In a history follow-up
+changing fall exchange to spring, graph mode restored the question and retrieved
+the correct spring dates but answered with the fall dates. History restoration
+and the presence of correct evidence therefore require separate checks from
+final answer accuracy. Full citation precision has not been comprehensively
+re-evaluated; returning a source link alone does not validate an answer.
 
 ## Running
 
