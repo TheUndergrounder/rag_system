@@ -126,10 +126,12 @@ Settings are read from environment variables; most are defined in `src/config.py
 | `RAG_QUERY_PROMPT_PROFILE` | `auto` | Service prompts: infer `qwen3` or `phi4mini` from the GGUF filename; `legacy` for other models. Explicit overrides are supported. |
 | `RAG_EVIDENCE_POLICY` | `source-aware` | Selected evidence policy and answer prompt for Qwen3-4B-Instruct-2507; `legacy` restores the previous pipeline |
 | `RAG_EVIDENCE_THRESHOLD` | `0.04` | Single-sigmoid BGE gate for `source-aware`; independent of the legacy relevance threshold |
+| `RAG_CONTEXT_SELECTION` | `augment` | Preserve the first `TOP_K` relevant reranked passages and optionally add evidence; `reranked` disables form-content/heading supplementation |
+| `RAG_ANSWER_INTEGRITY` | `structured` | Source-aware post-generation grounding for complete name lists and price/payment periods; `off` retains the draft |
 | `GRAPH_PATH` | `data/graph/graph.json` | Source-backed graph JSON loaded for graph retrieval |
 | `RERANK_ENABLED` | `True` | Enable cross-encoder reranking |
 | `RETRIEVE_K` | `20` | Candidate count before reranking |
-| `TOP_K` | `3` | Maximum selected passage count |
+| `TOP_K` | `3` | Primary passage count; source-aware augmentation can add up to another `TOP_K` passages |
 | `RELEVANCE_THRESHOLD` | `0.52` | Legacy-only reranker gate; the default source-aware policy uses `RAG_EVIDENCE_THRESHOLD` |
 | `DATA_DIR` | `data` | Source documents directory |
 | `DB_DIR` | `chroma_db` | ChromaDB persistence directory |
@@ -149,6 +151,43 @@ the same local answer model; they are retrieval strategies, not five different L
 | `hyde` | Generates a hypothetical admissions passage, embeds it, and retrieves original passages by that vector. The hypothetical passage is not supplied as evidence for the final answer. | Adds generation work and can shift retrieval toward an incorrect interpretation. Instructions against invented dates or amounts are not a correctness guarantee. It showed no gain on the fixed development corpus. |
 | `agentic` | Starts with baseline retrieval, proposes an answer from focused paragraphs or table rows with headers, and audits replacements. After an unresolved refusal, it can make at most one additional targeted keyword search. | This is a bounded refinement workflow. The same LLM proposes and audits answers, so correlated mistakes remain possible. Numerical, unit, row, and qualifier checks are partial safeguards, and extra calls add time and tokens. |
 | `graph` | Links question terms and aliases to graph entities, traverses up to two hops, and selects indexed source passages using node and edge provenance. Original passages are reranked before graph facts accompany them for answering. | Coverage depends on the supplied graph, lexical entity matching, provenance, and the current index. There is no automatic dense-search fallback. Relevant facts or exceptions may be omitted, and the LLM can still misread a correct table. |
+
+### Structured list and payment answers
+
+For the source-aware policy, `src/answer_integrity.py` checks the generated draft
+before it is returned. It applies the same mechanism to all retrieval modes;
+it contains no known program names, expected course counts, fees, or benchmark
+question identifiers. Set `RAG_ANSWER_INTEGRITY=off` before startup to disable it.
+
+The checker recognizes short source name inventories and row-oriented tables.
+At least two distinct source labels must already occur in the draft, and exactly
+one inventory must match. One optional model call distinguishes an unqualified
+complete name list from a definition, filtered subset or request for additional
+attributes. Python then copies every entry; the LLM does not generate the names.
+Ambiguous inventories, zero/one matched entry and failed intent checks retain
+the draft. Explicit predicates, numeric constraints and requested non-name table
+properties also retain the draft, even if the intent classifier over-approves. This conservative rule avoids replacing an answer with a different
+list merely because its topic or specialization name is similar.
+
+Table fragments from the exact same indexed source, heading and header can be
+combined, with duplicate rows removed. The English source name/title column is
+selected. Supporting original chunks are added to returned references. This is
+structural section expansion after retrieval, not better initial search recall.
+
+For payment-timing questions, the charge label must match the question and a
+source row or paragraph must contain both a price period and an explicit
+payment-timing statement. These are rendered in separate fields directly from
+the source, without an extra generation call. Periods appearing only in the
+payment clause are excluded from the price basis; different rows are not
+combined. Ambiguous charges and amount-only/compound amount requests retain
+the ordinary answer.
+
+The intent check adds work and tokens; full lists can produce longer responses.
+Field/value forms, long instructions and unsupported structures retain the
+draft. The checker cannot repair missing retrieval, a completely wrong initial
+list, applicant-category confusion, PDF layout damage, arbitrary prose lists,
+or unrelated numerical mistakes. Its intent classifier can still err. Graph
+assertions are not treated as original list entries or payment quotes.
 
 ### Shared history and refusal behavior
 
@@ -178,13 +217,25 @@ The source-aware answer profile has only been evaluated with Qwen3; when using
 Phi-4-mini or another model profile, explicitly select `legacy`. Existing
 environment settings or `.env` entries take precedence over these defaults.
 
-The policy uses the previously selected concise Qwen3 answer prompt. It filters
-sources by an explicit degree/exchange category, promotes matching section
-headings, and adds complementary passages rather than unrelated high-score
-chunks. Small explicitly named forms can contribute their complete indexed
-content, up to 6500 characters. Mixed-source chunks are retained when they include
-the requested form, since the existing index can merge adjacent documents.
-This does not repair the original chunk provenance.
+The policy uses the previously selected concise Qwen3 answer prompt. Context
+selection is non-destructive: the first `TOP_K` distinct reranked passages that
+pass the relevance gate are retained in rank order. A degree/exchange filename
+filter or a heading match cannot remove them. With `RAG_CONTEXT_SELECTION=augment`,
+form-content and heading heuristics may add at most another `TOP_K` distinct
+passages after this primary set. Scored additions must pass the same gate; a
+heading match cannot bypass it. Small uniquely named forms (up to 6500 indexed
+characters) can supply supplementary content within that passage limit.
+
+Set `RAG_CONTEXT_SELECTION=reranked` to keep only the relevant reranked prefix,
+without form-content expansion, filename scope filtering, or heading heuristics.
+Verified whole-file form links remain available in either setting. With no
+reranker scores, candidate order is retained. Restart the application after
+changing this setting.
+
+Additional context can still distract the answer model, mix applicant categories,
+or confuse a monthly rate with the payment schedule. Preserving evidence is not
+a guarantee of a complete or correct answer. The policy does not repair chunk
+provenance or perform an independent semantic audit.
 
 Link-only requests for a uniquely matched form return its existing whole-file
 download path without query transformation or answer generation. The file must
@@ -199,8 +250,8 @@ so the combined pool can reach twice that size. This increases reranking work.
 The policy requests full candidate rankings and explicitly applies one sigmoid;
 its default gate is `RAG_EVIDENCE_THRESHOLD=0.04`. These settings must not be
 interpreted on the legacy score scale.
-A strong heading match can anchor a candidate scoring at least 0.01; this is
-an explicit exception to the ordinary gate, guarded by applicant-source scope.
+Heading-based additions use that same gate. Explicitly matched form content is
+an asset-scoped expansion rather than a scored heading exception.
 
 Agent refinement uses the same selected answer prompt and rejects a single-source
 replacement that drops supported original terms exclusive to another selected

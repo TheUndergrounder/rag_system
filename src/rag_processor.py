@@ -15,6 +15,7 @@ from src.intent_classifier import get_intent
 from src.query_transform import restore_question, retrieve_candidates
 from src.query_prompts import resolve_profile
 from src.answer_prompts import make_answer_prompt
+from src.answer_integrity import review_answer
 from src.evidence_policy import EvidenceCatalog, merge_candidates, normalize_single_source_references
 from src.search import make_prompt, get_general_response
 from src.config import (
@@ -57,6 +58,10 @@ class RAGProcessor:
         self.evidence_catalog = (EvidenceCatalog(self.vectordb, DATA_DIR)
                                  if self.evidence_policy == "source-aware" and self.vectordb is not None else None)
         self.last_evidence_route = "legacy"
+        self.answer_integrity = os.getenv("RAG_ANSWER_INTEGRITY", "structured")
+        if self.answer_integrity not in {"structured", "off"}:
+            raise ValueError(f"Unsupported answer integrity mode: {self.answer_integrity!r}")
+        self.last_answer_integrity = {"actions": [], "error": None}
 
         if self.vectordb is None:
             logger.warning("Vector database is not loaded. Create the index first.")
@@ -141,6 +146,7 @@ class RAGProcessor:
         Returns a dict with the answer and sources.
         """
         self.last_evidence_route = "unsearched"
+        self.last_answer_integrity = {"actions": [], "error": None}
         search_question = restore_question(
             query, history, generate=self.llm.generate if self.llm else None,
         )
@@ -267,6 +273,29 @@ class RAGProcessor:
                 answer, selected = recovery.answer, [recovery.source]
                 log_answer(request_id, session_id, len(answer or ""))
                 log_answer_text(request_id, session_id, answer or "")
+
+        if (not direct and self.evidence_catalog is not None and selected
+                and self.answer_integrity == "structured"):
+            start = time.perf_counter()
+            try:
+                checked = review_answer(
+                    search_question, answer, [doc for doc, _ in selected],
+                    indexed=self.evidence_catalog.docs.values(), generate=self.llm.generate,
+                )
+                self.last_answer_integrity = {"actions": checked.actions, "error": checked.error,
+                                              "seconds": time.perf_counter() - start}
+                known = {doc.id for doc, _ in selected}
+                for doc in checked.added_documents:
+                    if doc.id not in known:
+                        selected.append((doc, None))
+                        known.add(doc.id)
+                if checked.answer != answer:
+                    answer = checked.answer
+                    log_answer(request_id, session_id, len(answer), _ms(start))
+                    log_answer_text(request_id, session_id, answer)
+            except Exception as error:
+                self.last_answer_integrity = {"actions": [], "error": type(error).__name__}
+                logger.warning("Answer integrity check failed; retaining the draft.", exc_info=True)
 
         if self.evidence_catalog is not None:
             formatted = normalize_single_source_references(answer, len(selected))

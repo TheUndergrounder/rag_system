@@ -1,5 +1,6 @@
 """Source-aware evidence selection and verified complete-form links."""
 import math
+import os
 import hashlib
 import json
 import re
@@ -44,7 +45,10 @@ def _link_only(question):
 class EvidenceCatalog:
     """Cache indexed source metadata; rebuild this catalog when the index changes."""
 
-    def __init__(self, vectordb, source_dir):
+    def __init__(self, vectordb, source_dir, *, selection=None):
+        self.selection = selection or os.getenv("RAG_CONTEXT_SELECTION", "augment")
+        if self.selection not in {"reranked", "augment"}:
+            raise ValueError(f"Unsupported context selection: {self.selection!r}")
         self.source_dir = Path(source_dir).resolve()
         records = vectordb.get(include=["documents", "metadatas"])
         self.docs = {
@@ -95,6 +99,43 @@ class EvidenceCatalog:
         return (f"The complete form is available here: /download/{source}", [(doc, None)]) if doc else None
 
     def select(self, question, ranked, threshold=.04, top_k=3):
+        """Keep the reranked prefix; optional supplements never replace it.
+
+        ``top_k`` is the primary passage count. Augmentation can add at most
+        another ``top_k`` passages, using the same relevance threshold.
+        Verified complete-form links are handled separately by ``form_link``.
+        """
+        if top_k <= 0:
+            return [], "ranked"
+        selected, seen = [], set()
+
+        def identity(doc):
+            return doc.id or hashlib.sha256(json.dumps(
+                [doc.page_content, doc.metadata], sort_keys=True).encode()).hexdigest()
+
+        for doc, score in ranked:
+            key = identity(doc)
+            if key not in seen and (score is None or score >= threshold):
+                selected.append((doc, score))
+                seen.add(key)
+                if len(selected) == top_k:
+                    break
+        if self.selection == "reranked":
+            return selected, "ranked"
+        supplemental, route = self._supplemental(question, ranked, threshold, top_k)
+        added = False
+        for doc, score in supplemental:
+            key = identity(doc)
+            if key not in seen and (score is None or score >= threshold):
+                selected.append((doc, score))
+                seen.add(key)
+                added = True
+                if len(selected) == 2 * top_k:
+                    break
+        return selected, "ranked+" + route if added else "ranked"
+
+    def _supplemental(self, question, ranked, threshold=.04, top_k=3):
+        """Find optional form/heading evidence without controlling the primary set."""
         source = self.form_source(question)
         if source:
             scoped = [doc for doc in self.docs.values() if source in doc.metadata.get("source", "").split(" / ")]
