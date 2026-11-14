@@ -4959,6 +4959,26 @@
      "quote": "Courses in the MBA program are limited to graduate students with an MBA background."
     }
    ]
+  },
+  {
+   "id": "doc_visa_passport",
+   "type": "ApplicationDocument",
+   "name": "Passport",
+   "topic": "exchange",
+   "sources": [
+    "11_Exchange_Fact_Sheet.md"
+   ],
+   "section": "Visa application",
+   "props": {
+    "purpose": "exchange student visa application"
+   },
+   "evidence": [
+    {
+     "source_doc": "11_Exchange_Fact_Sheet.md",
+     "section": "Visa application",
+     "quote": "with your passport, Admission Letter and DQ/JW202 Form."
+    }
+   ]
   }
  ],
  "edges": [
@@ -7038,10 +7058,17 @@
   {
    "source": "visa_x",
    "relation": "REQUIRES_DOC",
-   "target": "doc_passport",
+   "target": "doc_visa_passport",
    "source_doc": "11_Exchange_Fact_Sheet.md",
    "section": "Visa application",
-   "props": {}
+   "props": {},
+   "evidence": [
+    {
+     "source_doc": "11_Exchange_Fact_Sheet.md",
+     "section": "Visa application",
+     "quote": "with your passport, Admission Letter and DQ/JW202 Form."
+    }
+   ]
   },
   {
    "source": "visa_x",
@@ -9484,7 +9511,7 @@
    "Website": 4,
    "Test": 4,
    "LanguageRequirement": 4,
-   "ApplicationDocument": 22,
+   "ApplicationDocument": 23,
    "ProcedureStep": 12,
    "Deadline": 6,
    "Fee": 7,
@@ -9576,9 +9603,10 @@
    "HAS_REQUIREMENT": 4
   },
   "revision": {
-   "version": "source-aligned-3",
+   "version": "source-aligned-4",
    "base_sha256": "67372981f179a0b8fa1e2af81101fdf5a6a6f79c3763bbdd0edf7ddf16cfd8fb",
-   "notes": "Compact scoped facts, real section labels, decomposed form fields and explicit MBA program scope. Evidence quotations are exact audit metadata. Asset download paths describe existing local files, not external document claims. The scholarship form summary is compacted; languages and the local file route remain in node metadata. Upload formats are a scoped field node rather than a second repeated form name; accepted values and attachments are unchanged."
+   "notes": "Compact scoped facts, real section labels, decomposed form fields and explicit MBA program scope. Evidence quotations are exact audit metadata. Asset download paths describe existing local files, not external document claims. The scholarship form summary is compacted; languages and the local file route remain in node metadata. Upload formats are a scoped field node rather than a second repeated form name; accepted values and attachments are unchanged. The visa passport is separated from the application photo-page copy, with exact Visa application evidence; other nodes, amounts and conditions are unchanged.",
+   "previous_sha256": "ebea70ef8fbd8a682dcf19f3b448f9e23be9e317d31f9270afd6becc33a69419"
   }
  }
 }

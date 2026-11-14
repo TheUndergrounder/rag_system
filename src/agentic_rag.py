@@ -39,6 +39,12 @@ _FIELDS = re.compile(r"ANSWER:\s*([^\r\n]+)\s+SOURCE:\s*([^\r\n]+)\s+QUOTE:\s*(.
 _TOKEN = re.compile(r"\w+(?:[.,]\d+)*|[≥≤<>+%]")
 _HEADING = re.compile(r"(?:Section:\s*|#{1,6}\s+(?:Table:\s*)?)(.+)")
 _TABLE_SEPARATOR = re.compile(r"\|(?:\s*:?-+:?\s*\|)+")
+_LIST_ITEM = re.compile(
+    r"(?:[-+*\u2022\u2023\u25aa]\s+|"
+    r"(?:\*\s*)?(?:\(\d+\)|\d+\)|\([A-Za-z]\))\s*|"
+    r"(?:\d+|[A-Za-z]|[ivxlcdmIVXLCDM]+)[.)]\s+)"
+)
+_THEMATIC_BREAK = re.compile(r"(?:[-*_]\s*){3,}")
 _CITATION = re.compile(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]")
 _NUMBER_WORDS = {word: value for value, word in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
@@ -134,13 +140,21 @@ class _Fragment:
 
 
 def _fragments(doc):
-    """Read the paragraph lines and Markdown tables already stored in a chunk."""
+    """Keep wrapped text together until a structural paragraph boundary."""
     heading = doc.metadata.get("heading", "")
     lines = [line.strip() for line in doc.page_content.splitlines()]
+    paragraph = []
+    paragraph_start = 0
     index = 0
     while index < len(lines):
         line = lines[index]
         section = _HEADING.fullmatch(line)
+        thematic_break = _THEMATIC_BREAK.fullmatch(line)
+        # A physical newline can be a PDF soft wrap. Only structural markers split it.
+        if paragraph and (not line or section or thematic_break or line.startswith("|")
+                          or _LIST_ITEM.match(line)):
+            yield _Fragment("\n".join(paragraph), heading, paragraph_start)
+            paragraph = []
         if section:
             heading = section[1]
         elif (line.startswith("|") and index + 1 < len(lines)
@@ -152,9 +166,13 @@ def _fragments(doc):
                 yield _Fragment(lines[index], heading, index, header, table_start)
                 index += 1
             continue
-        elif line and not line.startswith("|"):
-            yield _Fragment(line, heading, index)
+        elif line and not line.startswith("|") and not thematic_break:
+            if not paragraph:
+                paragraph_start = index
+            paragraph.append(line)
         index += 1
+    if paragraph:
+        yield _Fragment("\n".join(paragraph), heading, paragraph_start)
 
 
 def _table_cells(fragment):

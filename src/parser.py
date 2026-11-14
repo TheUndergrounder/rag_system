@@ -1,6 +1,7 @@
 import os
 import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from docx import Document
 from docx.text.paragraph import Paragraph
@@ -16,11 +17,18 @@ class Parser:
     def _table_to_markdown(self, table):
         """Converts a docx table into valid Markdown"""
         markdown_rows = []
-        for i, row in enumerate(table.rows):
-            cells = [cell.text.strip().replace('\n', ' ') for cell in row.cells]
+        for row in table.rows:
+            seen = set()
+            cells = []
+            for cell in row.cells:
+                # Horizontal merges expose the same XML cell at several grid positions.
+                text = cell.text.strip().replace('\n', ' ').replace('|', '\\|') if cell._tc not in seen else ''
+                seen.add(cell._tc)
+                cells.append(text)
             if any(cells):
+                first_row = not markdown_rows
                 markdown_rows.append("| " + " | ".join(cells) + " |")
-                if i == 0:
+                if first_row:
                     markdown_rows.append("|" + "---|" * len(cells))
         return "\n".join(markdown_rows) if markdown_rows else None
 
@@ -30,7 +38,7 @@ class Parser:
         Returns a list of LangchainDocument where tables and text are separated from the start.
         """
         if not os.path.exists(docx_path):
-            raise FileNotFoundError(f"Файл {docx_path} не найден")
+            raise FileNotFoundError(f"File {docx_path} not found")
 
         filename = os.path.basename(docx_path)
         doc = Document(docx_path)
@@ -75,6 +83,18 @@ class Parser:
                     ))
 
         return extracted_docs
+
+    def process_doc(self, doc_path) -> list[LangchainDocument]:
+        """Parse a temporary DOCX conversion while citing the untouched DOC asset."""
+        from src.word_conversion import convert_doc
+
+        source = Path(doc_path)
+        with TemporaryDirectory(prefix="rag-doc-") as temporary:
+            converted = convert_doc(source, Path(temporary))
+            documents = self.process_docx(converted)
+        for document in documents:
+            document.metadata["source"] = source.name
+        return documents
 
     def process_md(self, md_path) -> list[LangchainDocument]:
 
@@ -158,6 +178,8 @@ class Parser:
         ext = os.path.splitext(path)[1].lower()
         if ext == ".docx":
             return self.process_docx(path)
+        elif ext == ".doc":
+            return self.process_doc(path)
         elif ext in (".md", ".txt"):
             return self.process_md(path)
         elif ext == ".pdf":

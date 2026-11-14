@@ -61,10 +61,14 @@ class EvidenceCatalog:
         for source, docs in by_source.items():
             title = source.replace("_", " ")
             headings = [doc.metadata.get("heading", "") for doc in docs]
-            if re.search(r"\btemplate\b", title, re.I) or any(
+            standalone_titles = [line.strip() for doc in docs for line in doc.page_content.splitlines()
+                                 if len(line.strip()) < 180 and not line.lstrip().startswith(("|", "Section:", "###"))]
+            if re.search(r"\b(?:template|physical examination record)\b", title, re.I) or any(
                 re.search(r"\b(?:application form|medical form)\b", heading, re.I) for heading in headings
+            ) or any(
+                re.match(r"application form\b", line, re.I) for line in standalone_titles
             ):
-                self.forms[source] = _words(title) - {"md", "template"}
+                self.forms[source] = _words(title) - {"md", "txt", "pdf", "doc", "docx", "template"}
         self.heading_counts = Counter(term for doc in self.docs.values()
                                       for term in _words(doc.metadata.get("heading", "")))
         self.order_keys = {key: hashlib.sha256(json.dumps(

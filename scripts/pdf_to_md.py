@@ -216,6 +216,7 @@ def extract_pdfplumber(pdf: Any, pages: tuple[int, int]) -> Extraction:
         lines = page.filter(outside_tables).extract_text_lines()
         body_size = statistics.median([c["size"] for c in readable_chars]) if readable_chars else 10
         events = []
+        previous_line = None
         for line in lines:
             text = line["text"].strip()
             if not text:
@@ -224,6 +225,19 @@ def extract_pdfplumber(pdf: Any, pages: tuple[int, int]) -> Extraction:
             bold = chars and all("bold" in c.get("fontname", "").lower() for c in chars)
             large = chars and statistics.median(c["size"] for c in chars) >= body_size * 1.3
             heading = len(text) < 150 and (bold or large) and not re.match(r"^\d+[.)]\s", text)
+            # A bold sentence ending is body content, including wrapped eligibility conditions.
+            sentence_end = bool(re.search(r"[.!?;。！？；]$", text))
+            continuation = False
+            if previous_line is not None and not previous_line["heading"]:
+                previous = previous_line["line"]
+                same_color = {repr(c.get("non_stroking_color")) for c in chars} == previous_line["colors"]
+                continuation = (same_color and not large
+                                and not re.search(r"[.!?:;。！？：；]$", previous["text"].strip())
+                                and 0 <= line["top"] - previous["bottom"] <= body_size * 0.8
+                                and abs(line["x0"] - previous["x0"]) <= body_size * 2)
+            heading = heading and not sentence_end and not continuation
+            previous_line = {"line": line, "heading": heading,
+                             "colors": {repr(c.get("non_stroking_color")) for c in chars}}
             if heading:
                 text = "## " + text
             # A literal pipe at the start of a paragraph must not become a table

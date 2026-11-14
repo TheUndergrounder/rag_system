@@ -21,6 +21,7 @@ AI assistant for university-admission questions, built as a Retrieval-Augmented 
 - **scikit-learn** — intent classifier
 - **redis-py** — persistent memory layer
 - **python-docx** — document parsing
+- **pdfplumber** — PDF text and table extraction before in-memory parsing
 
 ## Models
 
@@ -36,6 +37,49 @@ The default generator is Qwen3-4B-Instruct-2507, using the
 `scripts/download_models.py --model llm` downloads this exact filename into
 `models/`. Model weights remain outside Git. An explicit `LLM_MODEL_PATH`
 environment variable or `.env` setting overrides the default.
+
+## Original document ingestion
+
+The parser accepts PDF, DOCX, legacy DOC, Markdown and UTF-8 text. Source metadata
+and whole-file download links retain the original filename. PDF conversion uses
+the shared converter in memory; generated Markdown need not be saved in `data`.
+The application requirements include `requirements-pdf.txt` for PDF extraction.
+
+Legacy DOC requires an installed LibreOffice (`soffice` on PATH or an executable
+configured with `LIBREOFFICE_PATH`), or Microsoft Word and Windows PowerShell on
+Windows. It is converted in a temporary directory and parsed as DOCX; the original
+DOC is opened read-only and remains the download asset. The Word backend disables
+macros and closes its document/application after conversion. Conversion has a
+120-second timeout. Missing converters or failed conversions raise an explicit
+error; this is not a pure-Python legacy DOC reader. The Word backend was exercised
+in the previous Windows environment. Check converter availability on a new machine
+before rebuilding a legacy DOC source; LibreOffice requires its own installation.
+
+Horizontally merged Word cells emit their content once while retaining grid
+positions. PDF heading detection avoids promoting sentence endings and tight
+line continuations to headings. Short text blocks are retained, and neighboring
+short sections sharing heading terms can stay together within the chunk budget.
+Automatic small-chunk merging stays within source-file boundaries. These rules
+preserve conditions but do not guarantee correct reading order or table layout.
+
+Borderless multi-column layouts remain a known failure case. In the undergraduate
+admission book, accommodation prices can become plain text with interleaved campus
+columns, separated from the preceding `Accommodation` label. Such chunks can be
+missed even though the values remain in the index. Inspect the original layout
+before relying on campus/room assignments. Bilingual PDFs are not automatically
+restricted to their English text; non-English headings can also enter retrieval.
+
+To index only documents directly in `data`, excluding all subdirectories:
+
+```python
+from src.build_index import build_vector_store
+from src.config import DATA_DIR
+
+build_vector_store(DATA_DIR, recursive=False)
+```
+
+The existing builder default remains recursive. Its per-file parse errors are
+logged; verify that all intended documents were indexed before using the result.
 
 
 ## Prerequisites
@@ -167,6 +211,11 @@ as `[1]`; bracketed years and long identifiers are preserved. Ambiguous numeric
 references with several passages are not automatically assigned to a source.
 Formatting does not establish whether a passage actually supports a claim.
 
+Agent text focus preserves consecutive wrapped lines as one paragraph until a
+blank line, heading, list item, table or thematic break. Table rows keep their
+headers. This avoids cutting a condition at a physical newline; it does not
+reconstruct relationships across separate list items, chunks or pages.
+
 On the familiar fixed 50-case development corpus, the integrated policy scored
 49/50 in baseline, rewrite, HyDE and agentic modes, and 50/50 in graph mode.
 Three form-link requests bypass generation. The remaining non-graph failure
@@ -174,6 +223,10 @@ turned "only necessary upon further notice" into an unsupported prohibition on
 earlier submission. A longer checklist prompt and a local six-layer MiniLM
 reranker were tested and rejected. These development scores are not held-out
 accuracy or a claim that source-aware selection is universally better.
+
+Those historical integrated-policy figures used prepared Markdown. They are not
+regression guarantees for the original PDF/DOCX/DOC corpus now in the root of
+`data`, or for longer conversations with repeated clarifications.
 
 When history is provided, all five modes first restore missing question context.
 The original request is retained and a short context is appended for intent
@@ -195,11 +248,15 @@ answer model follows the relevant exception or table row.
 
 ### Graph data and provenance
 
-The source-aligned `data/graph/graph.json` contains 337 nodes and 546 edges. It is
+The source-aligned `data/graph/graph.json` contains 338 nodes and 546 edges. It is
 a curated revision of the supplied 329-node, 537-edge graph, not automatically
 regenerated from the documents. Neo4j is not required: the graph is loaded into memory.
-Source filenames in the graph must match the indexed passage metadata; graph
-mode still requires the document index. Keep the graph and index consistent when
+Graph references resolve to an exact indexed source name first, then to a unique
+same-path filename stem across supported formats. For example, a graph reference
+to `Guide.md` can match `Guide.pdf`. Ambiguous aliases are not guessed. Local
+graph download paths are resolved to indexed original filenames; external URLs
+and graph facts remain unchanged. Graph mode still requires the document index.
+Keep the graph and index consistent when
 source documents change, and restart the application after replacing a graph
 file because graph instances are cached.
 
@@ -209,6 +266,10 @@ properties instead of long entity labels. MBA restrictions belong to an explicit
 MBA program node. All original node IDs, course and instructor records, and fee
 amounts/units are preserved. Form asset paths refer to complete local source
 files; they are application routes, not claimed external document URLs.
+The visa passport has its own document node, separate from the passport photo-page
+copy required for the application. Its visa relation carries an exact source
+quotation, preventing an application-copy label from being presented as a visa
+document requirement.
 
 Selected revised facts carry exact source quotations in `evidence` metadata.
 These quotations support manual validation; the current retriever does not read
@@ -277,6 +338,12 @@ the correct spring dates but answered with the fall dates. History restoration
 and the presence of correct evidence therefore require separate checks from
 final answer accuracy. Full citation precision has not been comprehensively
 re-evaluated; returning a source link alone does not validate an answer.
+
+Manual multi-turn checks also exposed false accommodation refusals and a Beijing
+campus clarification being restored as Zhuhai context. Explicit city/campus
+constraints are not structurally validated against inferred context, and the
+heading-coverage override can displace a useful higher-scoring passage. These
+remain unresolved; changing the relevance threshold alone does not repair them.
 
 ## Running
 

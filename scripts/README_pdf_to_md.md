@@ -71,6 +71,17 @@ Incomplete Docling conversions are rejected rather than saved as successful outp
 
 ## Known conversion limitations
 
+- **Borderless multi-column price panels.** Colored backgrounds and visual column
+  alignment do not necessarily produce a detected table. The undergraduate
+  admission book's accommodation panel can become interleaved text, while its
+  label and campus headings become separate blocks. Review campus, room type,
+  price and period together in the original PDF; this layout is not yet repaired.
+- **Heading and condition boundaries.** Bold sentence endings and tightly wrapped
+  continuations remain body text instead of becoming separate headings. This
+  preserves clauses such as an eligibility condition continued on the next line.
+  Heading detection is still heuristic: review page/column boundaries, short
+  labels and conditions split across pages. The indexer keeps short text blocks
+  and may group adjacent short sections with shared heading terms within one file.
 - **Text layers and reading order.** `pdfplumber` can interleave columns, join adjacent words, or extract hidden text outside the visible page. In the BIT General Admission Book, text from a neighboring page mixed with the scholarship section. Compare multi-column pages against the PDF and review the extracted reading order.
 - **Tables without a complete grid.** `pdfplumber` returned the BIT Mechanical Engineering curriculum tables as plain text. Docling with `--ocr off` identified six tables in the same pages. Review the row and column assignments when using either mode for a complex layout.
 - **Tables continued across pages.** Docling treated the first data row as the header on two continuation pages of the BIT English-Taught Course Catalogue. The `pdfplumber` continuation rule restored both headers in that catalogue. Check the first data row and its header when a table continues onto another page.
