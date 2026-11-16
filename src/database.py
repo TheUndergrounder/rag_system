@@ -63,7 +63,7 @@ class VectorStoreManager:
 
     def _split_and_format_buffer(self, text_list, heading, source):
         full_section_text = "\n".join(text_list)
-        if len(full_section_text.strip()) < 50:
+        if not full_section_text.strip():
             return []
         temp_doc = LangchainDocument(
             page_content=full_section_text,
@@ -145,8 +145,7 @@ class VectorStoreManager:
 
     def _merge_small_chunks(self, chunks, min_length=250):
         """
-        Merges adjacent text chunks if their combined length is less than min_length.
-        When joining, headings are merged only if they differ.
+        Merge small neighbors within one source and keep related short sections together.
         """
         if not chunks:
             return chunks
@@ -162,6 +161,7 @@ class VectorStoreManager:
             if current.metadata.get('type') == 'table':
                 if (i > 0 and merged and
                         merged[-1].metadata.get('type') == 'text' and
+                        merged[-1].metadata.get('source') == current.metadata.get('source') and
                         len(merged[-1].page_content) < min_length):
 
                     prev = merged.pop()
@@ -187,6 +187,7 @@ class VectorStoreManager:
 
                 if (i + 1 < total and
                         chunks[i + 1].metadata.get('type') == 'text' and
+                        chunks[i + 1].metadata.get('source') == current.metadata.get('source') and
                         len(chunks[i + 1].page_content) < min_length):
                     combined = f"{current.page_content}\n\n{chunks[i + 1].page_content}"
                     meta = current.metadata.copy()
@@ -205,7 +206,16 @@ class VectorStoreManager:
                 total_len = len(current.page_content)
                 j = i + 1
                 while j < total and chunks[j].metadata.get('type') == 'text':
-                    if total_len + len(chunks[j].page_content) <= min_length:
+                    following = chunks[j]
+                    if following.metadata.get('source') != current.metadata.get('source'):
+                        break
+                    heading_terms = set(re.findall(r'[a-z]+', current.metadata.get('heading', '').lower())) - {'section', 'introduction'}
+                    next_terms = set(re.findall(r'[a-z]+', following.metadata.get('heading', '').lower())) - {'section', 'introduction'}
+                    related_short_sections = (len(current.page_content) < min_length
+                                              and len(following.page_content) < min_length
+                                              and bool(heading_terms & next_terms)
+                                              and total_len + len(following.page_content) <= CHUNK_SIZE)
+                    if total_len + len(following.page_content) <= min_length or related_short_sections:
                         group.append(chunks[j])
                         total_len += len(chunks[j].page_content)
                         j += 1

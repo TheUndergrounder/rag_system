@@ -9,22 +9,22 @@ from src.config import DATA_DIR, DB_DIR
 from src.embedding_manager import get_embedder
 
 
-def build_vector_store(folder_path='./data', use_gpu=False, *, pdf_options=None):
-    """Index supported files with the given conversion options for all PDFs."""
+def build_vector_store(folder_path='./data', use_gpu=False, *, pdf_options=None, recursive=True):
+    """Index supported files; set recursive=False to restrict ingestion to the root."""
 
     folder = Path(folder_path)
     if not folder.exists():
         raise FileNotFoundError(f"Folder {folder_path} does not exist")
 
-    supported_extensions = {".docx", ".md", ".pdf", ".txt"}
+    supported_extensions = {".doc", ".docx", ".md", ".pdf", ".txt"}
     files = sorted(
-        p for p in folder.glob("**/*")
+        p for p in folder.glob("**/*" if recursive else "*")
         if p.is_file()
         and p.suffix.lower() in supported_extensions
         and not p.name.startswith("~$")  # skip temporary Word lock files
     )
     if not files:
-        print(f"No supported files (.docx, .md, .pdf, .txt) found in folder {folder_path}")
+        print(f"No supported files (.doc, .docx, .md, .pdf, .txt) found in folder {folder_path}")
         return None
 
     print(f"Found {len(files)} files")

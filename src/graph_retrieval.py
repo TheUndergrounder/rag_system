@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from langchain_core.documents import Document
+from src.source_identity import SourceResolver
 
 
 _STOP_WORDS = set(
@@ -164,6 +165,15 @@ class GraphRetriever:
             facts.append((score, edge["source_doc"], edge.get("section", ""), text,
                           [edge["source"], edge["target"]], [index]))
         records = vectordb.get(include=["documents", "metadatas"])
+        resolver = SourceResolver(source for metadata in records["metadatas"]
+                                  for source in metadata.get("source", "").split(" / "))
+        resolved_facts = []
+        for score, source, section, value, node_ids, edge_ids in facts:
+            resolved = resolver.resolve(source)
+            if resolved is not None:
+                resolved_facts.append((score, resolved, section, resolver.rewrite_downloads(value), node_ids, edge_ids))
+        facts = resolved_facts
+        excluded = {resolved for source in excluded if (resolved := resolver.resolve(source)) is not None}
         candidates = []
         for chunk_id, text, metadata in zip(records["ids"], records["documents"], records["metadatas"], strict=True):
             sources = set(metadata.get("source", "").split(" / "))

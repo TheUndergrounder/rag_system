@@ -16,10 +16,35 @@ _REFUSAL = re.compile(
     r"[.\s]*(?:\[\s*(?:N\d*|\d+(?:\s*,\s*\d+)*)\s*\][, .\s]*)*",
     re.IGNORECASE,
 )
+_MISSING_INFORMATION = re.compile(
+    r"\b(?:not\s+(?:explicitly\s+)?(?:stated|specified|provided|found|mentioned|described)|"
+    r"(?:do|does)\s+not\s+(?:contain|state|specify|provide|mention|describe)|"
+    r"no\s+(?:information|details|evidence)\s+(?:is|are|was|were)?\s*(?:provided|available))\b",
+    re.IGNORECASE,
+)
+_POSITIVE_ANSWER = re.compile(
+    r"\b(?:covers|includes|requires|exempt(?:ed)?|eligible)\b|"
+    r"\bcosts\s+(?:CNY|RMB|USD|EUR|GBP|one|two|three|four|five|six|seven|eight|nine|ten|nothing)\b|"
+    r"\b(?:is|are)\s+(?:required|optional|mandatory|available|allowed|permitted|prohibited)\b|"
+    r"\b(?:must|should|can)\s+(?:submit|upload|provide|apply|take|pay)\b|"
+    r"\bonly\s+(?:when|for|after|before)\b",
+    re.IGNORECASE,
+)
+_EVIDENCE_DESCRIPTION = re.compile(
+    r"^(?:the\s+)?(?:available\s+(?:parts|sources|passages|documents)|"
+    r"provided\s+(?:excerpts|sources|passages|documents)|excerpts|sources|passages|documents)\b",
+    re.IGNORECASE,
+)
 _FIELDS = re.compile(r"ANSWER:\s*([^\r\n]+)\s+SOURCE:\s*([^\r\n]+)\s+QUOTE:\s*(.+)", re.DOTALL)
 _TOKEN = re.compile(r"\w+(?:[.,]\d+)*|[≥≤<>+%]")
 _HEADING = re.compile(r"(?:Section:\s*|#{1,6}\s+(?:Table:\s*)?)(.+)")
 _TABLE_SEPARATOR = re.compile(r"\|(?:\s*:?-+:?\s*\|)+")
+_LIST_ITEM = re.compile(
+    r"(?:[-+*\u2022\u2023\u25aa]\s+|"
+    r"(?:\*\s*)?(?:\(\d+\)|\d+\)|\([A-Za-z]\))\s*|"
+    r"(?:\d+|[A-Za-z]|[ivxlcdmIVXLCDM]+)[.)]\s+)"
+)
+_THEMATIC_BREAK = re.compile(r"(?:[-*_]\s*){3,}")
 _CITATION = re.compile(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]")
 _NUMBER_WORDS = {word: value for value, word in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
@@ -46,8 +71,22 @@ _STOP = set("a an the to of from with in on at by is are was were be do does did
 
 
 def is_refusal(answer, abstain_message):
+    """Recognize complete abstentions without treating partial factual answers as refusals."""
     answer = answer.strip()
-    return answer == abstain_message or _REFUSAL.fullmatch(answer) is not None
+    if answer == abstain_message or _REFUSAL.fullmatch(answer) is not None:
+        return True
+    plain = re.sub(r"\[\s*(?:N\d*|\d+(?:\s*,\s*\d+)*)\s*\]", "", answer)
+    plain = re.sub(r"^\s*(?:ANSWER\s*:\s*)?", "", plain, flags=re.IGNORECASE).strip(" *`\n\t")
+    if not _MISSING_INFORMATION.search(plain) or _POSITIVE_ANSWER.search(plain):
+        return False
+    # An answer containing an actual value is partial, not a complete abstention.
+    if re.search(r"\d", plain):
+        return False
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", plain) if part.strip()]
+    if not sentences or not _MISSING_INFORMATION.search(sentences[0]):
+        return False
+    return all(_MISSING_INFORMATION.search(part) or _EVIDENCE_DESCRIPTION.match(part)
+               for part in sentences)
 
 
 def _quote_tokens(text):
@@ -101,13 +140,21 @@ class _Fragment:
 
 
 def _fragments(doc):
-    """Read the paragraph lines and Markdown tables already stored in a chunk."""
+    """Keep wrapped text together until a structural paragraph boundary."""
     heading = doc.metadata.get("heading", "")
     lines = [line.strip() for line in doc.page_content.splitlines()]
+    paragraph = []
+    paragraph_start = 0
     index = 0
     while index < len(lines):
         line = lines[index]
         section = _HEADING.fullmatch(line)
+        thematic_break = _THEMATIC_BREAK.fullmatch(line)
+        # A physical newline can be a PDF soft wrap. Only structural markers split it.
+        if paragraph and (not line or section or thematic_break or line.startswith("|")
+                          or _LIST_ITEM.match(line)):
+            yield _Fragment("\n".join(paragraph), heading, paragraph_start)
+            paragraph = []
         if section:
             heading = section[1]
         elif (line.startswith("|") and index + 1 < len(lines)
@@ -119,9 +166,13 @@ def _fragments(doc):
                 yield _Fragment(lines[index], heading, index, header, table_start)
                 index += 1
             continue
-        elif line and not line.startswith("|"):
-            yield _Fragment(line, heading, index)
+        elif line and not line.startswith("|") and not thematic_break:
+            if not paragraph:
+                paragraph_start = index
+            paragraph.append(line)
         index += 1
+    if paragraph:
+        yield _Fragment("\n".join(paragraph), heading, paragraph_start)
 
 
 def _table_cells(fragment):
@@ -305,13 +356,14 @@ def _audit_answer(question, proposal, doc, generate, *, original=None, quote=Non
     return decision.strip().casefold().rstrip(".") == "yes"
 
 
-def focus_answer(question, answer, selected, *, generate, abstain_message):
+def focus_answer(question, answer, selected, *, generate, abstain_message, prompt_factory=None,
+                 preserve_context=False):
     """Accept a focused answer only if it is supported and improves the original."""
     focused = _focused_context(question, selected)
     if focused is None:
         return None
     doc, _ = focused
-    draft = generate(make_prompt([doc], question)).strip()
+    draft = generate((prompt_factory or make_prompt)([doc], question)).strip()
     if not draft or is_refusal(draft, abstain_message):
         return None
     citations = _CITATION.findall(draft)
@@ -320,6 +372,16 @@ def focus_answer(question, answer, selected, *, generate, abstain_message):
     proposal = _CITATION.sub("", draft).strip()
     original = _CITATION.sub("", answer)
     proposed_terms, original_terms = set(_words(proposal)), set(_words(original))
+    if preserve_context and not is_refusal(answer, abstain_message):
+        parent_terms = set().union(*(
+            set(_words(parent.page_content)) for parent, _ in selected if parent.id == doc.id
+        ))
+        other_terms = set().union(*(
+            set(_words(parent.page_content)) for parent, _ in selected if parent.id != doc.id
+        ))
+        # A single-source refinement must retain supported facts from other selected sources.
+        if (original_terms & (other_terms - parent_terms)) - proposed_terms:
+            return None
     if proposed_terms <= original_terms and not (original_terms - proposed_terms) & _NEGATION:
         return None
     if not _audit_answer(question, proposal, doc, generate, original=answer,

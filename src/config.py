@@ -23,7 +23,7 @@ MODEL_NAME = str(EMBEDDING_MODEL_PATH.resolve())
 # LLM (GGUF)
 LLM_MODEL_PATH = Path(os.getenv(
     "LLM_MODEL_PATH",
-    str(PROJECT_ROOT / "models" / "qwen2.5-3b-instruct-q4_k_m.gguf")
+    str(PROJECT_ROOT / "models" / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf")
 ))
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", 512))
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", 0.1))

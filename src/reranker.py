@@ -19,7 +19,7 @@ class Reranker:
         self.model = CrossEncoder(model_name, device=device, max_length=max_length)
         logger.info(f"Reranker loaded: {model_name} on {device}")
 
-    def rerank(self, query: str, docs: List, top_k: int = 3) -> List[Tuple]:
+    def rerank(self, query: str, docs: List, top_k: int = 3, *, normalized: bool = False) -> List[Tuple]:
         """
         Returns [(doc, score 0..1), ...] sorted by descending relevance, top-K.
         score is the sigmoid of the cross-encoder logit, ~1 for relevant, ~0 for junk.
@@ -28,6 +28,11 @@ class Reranker:
             return []
         import numpy as np
         pairs = [[query, d.page_content] for d in docs]
+        if normalized:
+            import torch
+            probs = np.asarray(self.model.predict(pairs, activation_fn=torch.nn.Sigmoid()), dtype=float)
+            ranked = sorted(zip(docs, probs.tolist()), key=lambda item: item[1], reverse=True)
+            return ranked[:top_k]
         scores = np.asarray(self.model.predict(pairs), dtype=float)
         probs = 1.0 / (1.0 + np.exp(-scores))  # sigmoid -> 0..1
         ranked = sorted(zip(docs, probs.tolist()), key=lambda x: x[1], reverse=True)
