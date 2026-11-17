@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sign in · BIT Admissions Assistant</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+/* Layout: green band, then a two-column sign-in card (why sign in | form). */
+html, body { min-height: 100%; }
+body { display: flex; flex-direction: column; min-height: 100vh; }
+.wrap { flex: 1; display: grid; place-items: center; padding: 36px max(16px, env(safe-area-inset-right, 0px)) 36px max(16px, env(safe-area-inset-left, 0px)); }
+.panel { width: min(860px, 100%); display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.why { background: var(--green-soft); padding: 30px 28px; display: grid; gap: 14px; align-content: start; }
+.why .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+.why h1 { margin: 0; font-size: 24px; line-height: 1.2; text-wrap: balance; }
+.why ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 10px; }
+.why li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 13.5px; }
+.why li svg { width: 18px; height: 18px; color: var(--green); margin-top: 1px; }
+.form-side { padding: 28px; display: grid; gap: 16px; align-content: start; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.tabs button { border: 0; background: none; border-radius: 8px; padding: 7px; font-weight: 600; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+form { display: grid; gap: 12px; }
+.err { color: var(--bad); background: var(--bad-soft); border-radius: 8px; padding: 8px 11px; font-size: 13px; }
+.note { font-size: 12.5px; color: var(--muted); }
+.guest-link { text-align: center; font-size: 13px; }
+.ok { color: var(--ok); background: var(--green-soft); border-radius: 8px; padding: 8px 11px; font-size: 13px; }
+.linkish { background: none; border: 0; color: var(--green); font-size: 13px; padding: 2px 0; justify-self: start; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.mode-title { margin: 0; font-size: 19px; }
+@media (max-width: 720px) { .panel { grid-template-columns: 1fr; } .why { padding: 22px; } .form-side { padding: 22px; } }
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="band-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5c2.4-1 4.8-1 7.2.4V19c-2.4-1.3-4.8-1.4-7.2-.4z"/><path d="M11.2 6.9c2.2-1.3 4.4-1.4 6.6-.4"/><circle cx="16.6" cy="13.4" r="2.9"/><path d="m18.8 15.6 2 2"/></svg></span>
+      <span><b>BIT Admissions Assistant</b><small>Beijing Institute of Technology · student project</small></span>
+    </a>
+    <div class="band-actions">
+      <button class="ghost icon" id="themeBtn" type="button" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button>
+      <a class="ghost" href="/">Back to the assistant</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card panel">
+    <div class="why">
+      <span class="eyebrow">Your account</span>
+      <h1 id="whyTitle">Keep your conversations</h1>
+      <ul id="whyList">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Your conversations are saved, so you can come back to them any time.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>When the documents can't answer a question, the admissions team's reply appears right in your conversation.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>The conversation you started as a guest moves into your account.</span></li>
+      </ul>
+      <p class="note" id="guestNote">Without an account, conversations are deleted 30 minutes after you close the page, or after 4 hours without a question.</p>
+    </div>
+    <div class="form-side">
+      <div class="tabs" role="tablist" id="tabs">
+        <button type="button" role="tab" aria-selected="true" data-tab="login">Sign in</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="register">Create account</button>
+      </div>
+      <h2 id="modeTitle" class="mode-title" hidden></h2>
+      <p class="note" id="modeLead" hidden></p>
+      <form id="form" novalidate>
+        <div class="field" id="nameField" hidden><label for="name">Your name <span class="muted">(optional)</span></label><input class="input" id="name" autocomplete="name" maxlength="40" placeholder="How we should greet you"></div>
+        <div class="field" id="emailField"><label for="email" id="emailLabel">Email</label><input class="input" id="email" type="email" autocomplete="email" inputmode="email" required></div>
+        <div class="field" id="passwordField"><label for="password" id="passwordLabel">Password</label><input class="input" id="password" type="password" autocomplete="current-password" required></div>
+        <div class="field" id="confirmField" hidden><label for="confirm">Repeat password</label><input class="input" id="confirm" type="password" autocomplete="new-password"></div>
+        <p class="note" id="rules" hidden>The password needs at least 6 characters.</p>
+        <div class="err" id="err" hidden></div>
+        <div class="ok" id="ok" hidden></div>
+        <button class="btn primary" id="submit" type="submit">Sign in</button>
+        <button class="linkish" id="forgotLink" type="button">Forgot your password?</button>
+        <button class="linkish" id="backLink" type="button" hidden>Back to sign in</button>
+      </form>
+      <p class="note" id="staffNote" style="margin:0">Staff and administrators sign in here too (the admin uses the username instead of an email).</p>
+      <div class="guest-link"><a href="/">Continue as guest</a></div>
+    </div>
+  </div>
+</div>
+
+<footer class="foot"><div class="foot-inner"><span>Student project for the <em>Introduction to AI</em> course. Not an official service of Beijing Institute of Technology.</span><span>Passwords are stored only as salted hashes.</span></div></footer>
+
+<script src="/static/common.js"></script>
+<script>
+(() => {
+  const { api, initTheme, esc } = window.RAG;
+  const $ = (id) => document.getElementById(id);
+  initTheme($("themeBtn"));
+  const params = new URLSearchParams(location.search);
+  const resetToken = params.get("reset");
+  let mode = params.get("tab") === "register" ? "register" : "login";
+  if (params.get("next") === "admin") {
+    $("whyTitle").textContent = "Admin sign-in required";
+    $("whyList").innerHTML = "<li><span></span><span>The admin console is only available to the administrator account. Please sign in with it.</span></li>";
+    $("guestNote").hidden = true;
+  }
+  api("/api/me").then((me) => {
+    if (me.policy) $("guestNote").textContent = `Without an account, conversations are deleted ${me.policy.closed_minutes} minutes after you close the page, or after ${me.policy.idle_hours} hours without a question.`;
+  }).catch(() => {});
+
+  const show = (id, visible) => { $(id).hidden = !visible; };
+  function setMode(name) {
+    mode = name;
+    document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === name));
+    const titles = { forgot: ["Forgot your password?", "Enter the email of your account and we'll send you a link to choose a new password."],
+                     reset: ["Choose a new password", "Enter your new password twice."] };
+    show("tabs", name === "login" || name === "register");
+    show("modeTitle", !!titles[name]); show("modeLead", !!titles[name]);
+    if (titles[name]) { $("modeTitle").textContent = titles[name][0]; $("modeLead").textContent = titles[name][1]; }
+    show("nameField", name === "register");
+    show("emailField", name !== "reset");
+    show("passwordField", name !== "forgot");
+    show("confirmField", name === "register" || name === "reset");
+    show("rules", name === "register" || name === "reset");
+    show("forgotLink", name === "login");
+    show("backLink", name === "forgot" || name === "reset");
+    show("staffNote", name === "login");
+    $("emailLabel").textContent = name === "login" ? "Email" : "Email";
+    $("email").type = name === "login" ? "text" : "email";
+    $("email").placeholder = name === "login" ? "you@example.com" : "";
+    $("passwordLabel").textContent = name === "reset" ? "New password" : "Password";
+    $("password").autocomplete = name === "login" ? "current-password" : "new-password";
+    $("submit").textContent = { login: "Sign in", register: "Create account", forgot: "Send me a link", reset: "Save the new password" }[name];
+    $("err").hidden = true; $("ok").hidden = true;
+  }
+  document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.tab)));
+  $("forgotLink").onclick = () => { const e = $("email").value; setMode("forgot"); $("email").value = e; $("email").focus(); };
+  $("backLink").onclick = () => { history.replaceState(null, "", "/login"); setMode("login"); };
+
+  if (resetToken) {
+    setMode("reset");
+    api("/api/auth/reset/" + encodeURIComponent(resetToken))
+      .then((r) => { $("modeLead").textContent = `Choose a new password for ${r.email}.`; })
+      .catch((err) => { $("err").textContent = err.message; $("err").hidden = false; $("submit").disabled = true; });
+  } else {
+    setMode(mode);
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("email").value.trim(), password = $("password").value;
+    const fail = (msg) => { $("err").textContent = msg; $("err").hidden = false; $("ok").hidden = true; };
+    if (mode !== "reset" && !email) return fail("Please enter your email.");
+    if (mode !== "forgot" && !password) return fail("Please enter a password.");
+    if ((mode === "register" || mode === "reset") && password !== $("confirm").value) return fail("The two passwords are not the same.");
+    $("submit").disabled = true;
+    try {
+      if (mode === "forgot") {
+        const res = await api("/api/auth/forgot", { json: { email } });
+        $("ok").textContent = res.message; $("ok").hidden = false; $("err").hidden = true;
+        return;
+      }
+      const res = mode === "reset"
+        ? await api("/api/auth/reset", { json: { token: resetToken, password } })
+        : await api(mode === "register" ? "/api/auth/register" : "/api/auth/login",
+            { json: mode === "register" ? { email, password, name: $("name").value.trim() } : { email, password } });
+      sessionStorage.setItem("rag.guestOk", "1");
+      const next = params.get("next");
+      location.href = next === "account" ? "/account" : res.redirect || "/";
+    } catch (err) {
+      fail(err.message);
+    } finally {
+      $("submit").disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

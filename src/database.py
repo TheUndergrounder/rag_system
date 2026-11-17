@@ -83,7 +83,7 @@ class VectorStoreManager:
         tables = {}
         for doc in chunks:
             if doc.metadata.get('type') == 'table':
-                match = re.search(r'(?:Таблица|Table)\s+(\d+)', doc.page_content)
+                match = re.search(r'Table\s+(\d+)', doc.page_content)
                 if match:
                     num = int(match.group(1))
                     tables[num] = doc
@@ -91,7 +91,7 @@ class VectorStoreManager:
         refs = {}
         for doc in chunks:
             if doc.metadata.get('type') == 'text':
-                match = re.search(r'(?:таблице?|table)\s+(\d+)', doc.page_content, re.IGNORECASE)
+                match = re.search(r'table\s+(\d+)', doc.page_content, re.IGNORECASE)
                 if match:
                     num = int(match.group(1))
                     if num in tables:
@@ -255,18 +255,46 @@ class VectorStoreManager:
         return merged
 
     def create_store(self, all_elements):
-        """Builds the database with aggregation of small paragraphs and linking of references to tables."""
+        """Builds the database with aggregation of small paragraphs and linking of references to tables.
+
+        Tables get their caption (the short line just above them) and a
+        ``table_id``; every table row is also indexed as its own passage
+        (see ``src/tables.py``).
+        """
+        from src import tables
+
         chunks = []
+        row_chunks = []
         current_heading = None
         current_source = None
         buffered_text = []
+        previous = None
 
         for doc in all_elements:
             if doc.metadata["type"] == "table":
+                caption = ""
+                if (previous is not None and previous.metadata.get("type") == "text"
+                        and previous.metadata.get("source") == doc.metadata.get("source")
+                        and tables.is_caption(previous.page_content)):
+                    caption = previous.page_content.strip()
+                    # The caption belongs to the table, not to the text before it.
+                    if buffered_text and buffered_text[-1].strip() == caption:
+                        buffered_text.pop()
                 if buffered_text:
                     chunks.extend(self._split_and_format_buffer(buffered_text, current_heading, current_source))
                     buffered_text = []
-                chunks.append(doc)
+                text = doc.page_content
+                if caption:
+                    first, _, rest = text.partition("\n")
+                    text = f"{first}\n{caption}\n{rest}" if first.startswith("### Table") else f"{caption}\n{text}"
+                meta = dict(doc.metadata)
+                meta["table_id"] = tables.table_id(meta.get("source", ""), meta.get("heading", ""), text)
+                table_doc = LangchainDocument(page_content=text, metadata=meta)
+                chunks.append(table_doc)
+                row_chunks.extend(tables.row_documents(
+                    lambda content, m: LangchainDocument(page_content=content, metadata=m),
+                    text, {**meta, "table": text[:8000]}, caption))
+                previous = doc
                 continue
 
             if doc.metadata["heading"] != current_heading or doc.metadata["source"] != current_source:
@@ -277,6 +305,7 @@ class VectorStoreManager:
                 current_source = doc.metadata["source"]
 
             buffered_text.append(doc.page_content)
+            previous = doc
 
         if buffered_text:
             chunks.extend(self._split_and_format_buffer(buffered_text, current_heading, current_source))
@@ -286,6 +315,8 @@ class VectorStoreManager:
 
         # 2. Merge the remaining short text chunks
         chunks = self._merge_small_chunks(chunks, min_length=250)
+        print(f"Table rows indexed as separate passages: {len(row_chunks)}")
+        chunks = chunks + row_chunks
 
         print(f"Chunks after optimization: {len(chunks)}")
 

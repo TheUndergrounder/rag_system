@@ -12,6 +12,11 @@ PROJECT_ROOT = Path(__file__).parent.parent
 DATA_DIR = os.getenv("DATA_DIR", str(PROJECT_ROOT / "data"))
 DB_DIR = os.getenv("DB_DIR", str(PROJECT_ROOT / "chroma_db"))
 DATA_DIR_CLASS = os.getenv("DATA_DIR_CLASS", str(PROJECT_ROOT / "src"))
+# Index subfolders of DATA_DIR too (e.g. data/bit). Off by default: the
+# question benchmarks and the knowledge graph cover only the files directly in data/.
+INDEX_SUBDIRS = os.getenv("INDEX_SUBDIRS", "False").lower() in ("true", "1", "t")
+# File types the parser can read (used by indexing and by the upload endpoint).
+SUPPORTED_EXTENSIONS = (".docx", ".md", ".txt", ".pdf")
 
 # Embedding model
 EMBEDDING_MODEL_PATH = Path(os.getenv(
@@ -59,11 +64,18 @@ RERANK_MODEL = os.getenv(
 )
 RETRIEVE_K = int(os.getenv("RETRIEVE_K", 20))
 TOP_K = int(os.getenv("TOP_K", 3))
-RELEVANCE_THRESHOLD = float(os.getenv("RELEVANCE_THRESHOLD", 0.52))
+# Minimum reranker score (0..1) a passage needs to be used. 0.08 is the value
+# from the development runs. It equals the old default of 0.52, which was
+# applied to scores that had been passed through a sigmoid twice
+# (sigmoid(0.08) = 0.52). Change any RELEVANCE_THRESHOLD=0.52 in your .env to 0.08.
+RELEVANCE_THRESHOLD = float(os.getenv("RELEVANCE_THRESHOLD", 0.08))
+from src.smalltalk import CONTACTS  # noqa: E402  (official contacts from the documents)
+
 ABSTAIN_MESSAGE = os.getenv(
     "ABSTAIN_MESSAGE",
-    "The available admission documents do not contain information to answer this question accurately. "
-    "Please rephrase your question or check whether the topic is covered by the loaded documents."
+    "I'm sorry, I couldn't find this in the official BIT admission documents, so I'd rather not guess. "
+    "The admissions team can answer it for you:\n\n" + CONTACTS +
+    "\n\nYou can also try asking in a different way."
 )
 
 # --- Redis memory ---
@@ -77,3 +89,38 @@ REDIS_FACT_TTL = int(os.getenv("REDIS_FACT_TTL", 0))
 # Socket connect/read timeout in seconds. Keeps a hung Redis from stalling a
 # request: the API degrades to a memory-less answer instead.
 REDIS_TIMEOUT = float(os.getenv("REDIS_TIMEOUT", 2.0))
+# --- Improvements (each can be switched off for comparisons) ---
+def _flag(name: str, default: str = "True") -> bool:
+    return os.getenv(name, default).lower() in ("true", "1", "t", "yes")
+
+
+# Default state of each improvement; a request can override them ("features").
+FEATURES = {
+    "hybrid_search": _flag("HYBRID_SEARCH"),      # keyword (BM25) + meaning search
+    "staff_answers": _flag("STAFF_ANSWERS"),      # verified answers from the study department
+    "clarify": _flag("CLARIFY"),                  # ask back when the question depends on the applicant
+    "conflict_check": _flag("CONFLICT_CHECK"),    # prefer current documents, spot contradictions
+    "fact_check": _flag("FACT_CHECK"),            # check every statement of the answer
+    "answer_cache": _flag("ANSWER_CACHE"),        # instant answers for repeated questions
+    "topic_routing": _flag("TOPIC_ROUTING"),      # key topics (accommodation, fees...) always get their official section and table
+}
+FEATURE_NAMES = tuple(FEATURES)
+
+
+def resolve_features(overrides: dict | None = None) -> dict:
+    """The defaults above with a request's overrides applied (unknown keys ignored)."""
+    features = dict(FEATURES)
+    for key, value in (overrides or {}).items():
+        if key in features and value is not None:
+            features[key] = bool(value)
+    return features
+
+
+STAFF_ANSWERS_PATH = os.getenv("STAFF_ANSWERS_PATH", str(PROJECT_ROOT / "knowledge" / "staff_answers.json"))
+# Statements of an answer whose support score is below this are marked "weak".
+FACT_SUPPORT_THRESHOLD = float(os.getenv("FACT_SUPPORT_THRESHOLD", 0.1))
+# Remove statements whose numbers appear in none of the sources (otherwise only mark them).
+FACT_REMOVE_UNSUPPORTED = _flag("FACT_REMOVE_UNSUPPORTED")
+CACHE_MAX_ENTRIES = int(os.getenv("CACHE_MAX_ENTRIES", 300))
+CACHE_TTL_HOURS = float(os.getenv("CACHE_TTL_HOURS", 168))
+CACHE_SIMILARITY = float(os.getenv("CACHE_SIMILARITY", 0.95))

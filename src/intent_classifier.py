@@ -1,5 +1,5 @@
 """
-Module for determining the intent of a query (GOST or GENERAL).
+Module for determining the intent of a query (ADMISSION or GENERAL).
 Uses an ML classifier trained on embeddings.
 """
 import joblib
@@ -41,5 +41,5 @@ def get_intent(text: str) -> str:
         )
 
     vector = _embedder.encode([text])  # (1, dim)
-    prediction = _classifier.predict(vector)[0]  # string "GOST" or "GENERAL"
+    prediction = _classifier.predict(vector)[0]  # string "ADMISSION" or "GENERAL"
     return prediction

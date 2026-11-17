@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BIT Admissions Assistant</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+/* Layout: green university band, then conversations (left) and the chat (right).
+   The pipeline view opens as a drawer from any answer. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; }
+.shell { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); }
+.side { background: var(--surface); border-right: 1px solid var(--line); overflow-y: auto; padding: 18px 16px 24px; display: grid; gap: 20px; align-content: start; }
+.side .btn.primary { width: 100%; }
+.convs { display: grid; gap: 3px; }
+.conv { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 8px 9px 8px 11px; border-radius: 9px; border: 1px solid transparent; text-align: left; background: none; width: 100%; }
+.conv:hover { background: var(--surface-2); }
+.conv.on { background: var(--green-soft); border-color: color-mix(in srgb, var(--green) 30%, transparent); }
+.conv b { font-weight: 600; font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv small { color: var(--muted); font-size: 11.5px; }
+.conv .del { opacity: 0; border: 0; background: none; color: var(--muted); padding: 2px 6px; border-radius: 6px; font-size: 16px; line-height: 1; }
+.conv:hover .del, .conv:focus-within .del { opacity: 1; }
+.conv .del:hover { color: var(--bad); background: var(--bad-soft); }
+.conv .new-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); display: inline-block; margin-left: 6px; }
+.account-box { border-radius: 12px; padding: 12px 13px; font-size: 12.5px; display: grid; gap: 8px; }
+.account-box.guest { background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); }
+.account-box.user { background: var(--green-soft); }
+.account-box b { font-size: 13px; }
+.modes { display: grid; gap: 5px; }
+.mode { display: grid; grid-template-columns: 12px 1fr; gap: 9px; align-items: start; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); text-align: left; }
+.mode[aria-checked="true"] { border-color: var(--green); background: var(--green-soft); }
+.mode .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; }
+.mode b { font-size: 12.5px; }
+.mode span.d { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+details.adv summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.adv summary::-webkit-details-marker { display: none; }
+details.adv summary::after { content: "+"; color: var(--muted); font-size: 16px; }
+details.adv[open] summary::after { content: "–"; }
+.switch { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; margin-top: 10px; }
+.switch input { appearance: none; width: 34px; height: 19px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .15s; }
+.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch input:checked { background: var(--green); }
+.switch input:checked::after { transform: translateX(15px); }
+
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#chat { flex: 1; overflow-y: auto; padding: 26px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
+.thread { max-width: 800px; margin: 0 auto; display: grid; gap: 16px; }
+.banner { max-width: 800px; margin: 0 auto 4px; display: flex; gap: 10px; align-items: center; background: var(--info-soft); border-radius: 10px; padding: 10px 14px; font-size: 13px; }
+.hero { padding: 18px 0 6px; }
+.hero .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+.hero h1 { font-size: 30px; line-height: 1.18; margin: 6px 0 10px; letter-spacing: -.01em; text-wrap: balance; }
+.hero p.lead { color: var(--muted); margin: 0 0 20px; max-width: 62ch; }
+.steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); margin-bottom: 22px; }
+.steps3 div { padding: 12px 14px; border-right: 1px solid var(--line); }
+.steps3 div:last-child { border-right: 0; }
+.steps3 i { font-style: normal; font: 700 11px var(--mono); color: var(--green); }
+.steps3 b { display: block; font-size: 13.5px; }
+.steps3 span { color: var(--muted); font-size: 12.5px; }
+.suggest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.suggest section { display: grid; gap: 7px; align-content: start; }
+.suggest button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+.suggest button:hover { border-color: var(--green); background: var(--green-soft); }
+
+.msg-user { justify-self: end; max-width: 80%; background: var(--green); color: var(--green-ink); padding: 10px 15px; border-radius: 16px 16px 4px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer { padding: 16px 18px; min-width: 0; }
+.answer.selected { border-color: var(--green); }
+.answer .md { font-size: 15px; line-height: 1.62; }
+.who { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.who .av { width: 22px; height: 22px; border-radius: 50%; background: var(--green); display: grid; place-items: center; }
+.who .av svg { width: 13px; height: 13px; }
+.notice { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; font-size: 13px; }
+.notice svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.notice.refuse { background: var(--gold-soft); } .notice.refuse svg { color: var(--gold); }
+.notice.scope { background: var(--info-soft); } .notice.scope svg { color: var(--info); }
+.notice.error { background: var(--bad-soft); } .notice.error svg { color: var(--bad); }
+.notice.sent { background: var(--green-soft); } .notice.sent svg { color: var(--green); }
+.staff { border-left: 4px solid var(--gold); }
+.staff .who .av { background: var(--gold); }
+.sources { display: grid; gap: 7px; margin-top: 14px; }
+.sources .label { margin: 0; }
+.source { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); transition: border-color .15s, background .15s; }
+.source.flash { border-color: var(--green); background: var(--green-soft); }
+.source .n { font: 650 12px var(--mono); color: var(--green); }
+.source .name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.source .head { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.source .acts { display: flex; gap: 6px; align-items: center; }
+.source details { grid-column: 2 / -1; font-size: 13px; }
+.source details summary { cursor: pointer; color: var(--green); font-size: 12px; width: max-content; }
+.source details .md { margin-top: 8px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.meter { position: relative; width: 70px; height: 6px; border-radius: 99px; background: var(--line); }
+.meter span { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--green); }
+.meter i { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--gold); }
+.foot-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.foot-row .spacer { flex: 1; }
+.iconbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; height: 30px; padding: 0 9px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.iconbtn:hover { color: var(--ink); background: var(--surface-2); }
+.iconbtn.on { color: var(--green); border-color: var(--green); background: var(--green-soft); }
+.iconbtn.on.down { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
+.iconbtn svg { width: 15px; height: 15px; }
+.fb-form { display: grid; gap: 8px; margin-top: 10px; }
+.thinking { display: flex; gap: 14px; align-items: center; padding: 16px 18px; }
+.spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--green-soft); border-top-color: var(--green); animation: spin .9s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.composer { padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.composer form { max-width: 800px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 9px 9px 9px 14px; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+.composer form:focus-within { border-color: var(--green); }
+.composer textarea { border: 0; outline: 0; resize: none; background: transparent; max-height: 160px; min-height: 24px; padding: 6px 0; line-height: 1.5; }
+.composer .hint { max-width: 800px; margin: 6px auto 0; color: var(--muted); font-size: 11.5px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.send { width: 38px; height: 38px; border-radius: 10px; border: 0; background: var(--green); color: var(--green-ink); display: grid; place-items: center; }
+.send:disabled { opacity: .45; cursor: not-allowed; }
+.send svg { width: 18px; height: 18px; }
+
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(430px, 94vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: -10px 0 40px rgba(0,0,0,.18); z-index: 40; display: flex; flex-direction: column; transform: translateX(105%); transition: transform .2s; }
+.drawer.open { transform: none; }
+.drawer header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.drawer header h2 { font-size: 15px; margin: 0; flex: 1; }
+.drawer .body { overflow-y: auto; padding: 16px; display: grid; gap: 16px; align-content: start; }
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: 35; }
+.timebar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--line); }
+.timebar span { height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.legend b { font-weight: 600; color: var(--ink); }
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font-size: 10px; font-family: var(--font); }
+.chart .strong { fill: var(--ink); font-weight: 600; }
+.tl { display: grid; }
+.st { display: grid; grid-template-columns: 24px 1fr; gap: 10px; position: relative; padding-bottom: 13px; }
+.st::before { content: ""; position: absolute; left: 11px; top: 22px; bottom: 0; width: 2px; background: var(--line); }
+.st:last-child::before { display: none; }
+.st .b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); color: var(--green); font: 700 11px var(--mono); z-index: 1; }
+.st.skip .b { background: var(--surface-2); color: var(--muted); }
+.st .row { display: flex; justify-content: space-between; gap: 8px; }
+.st b.t { font-size: 13px; }
+.st p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.cands { display: grid; gap: 6px; margin-top: 8px; }
+.cand { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 12px; background: var(--surface-2); }
+.cand.kept { border-color: var(--green); }
+.cand p { margin: 4px 0 0; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.doclist .row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.doclist .row:last-child { border-bottom: 0; }
+.menu-btn { display: none; }
+
+.notice.conflict { background: var(--gold-soft); } .notice.conflict svg { color: var(--gold); }
+.notice.conflict ul { margin: 4px 0 0; padding-left: 18px; }
+.answering { font-size: 12.5px; color: var(--muted); margin: -2px 0 8px; }
+.answering b { color: var(--ink); font-weight: 600; }
+.options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.options button { border: 1px solid var(--green); color: var(--green); background: var(--surface); border-radius: 99px; padding: 7px 14px; font-size: 13.5px; font-weight: 600; }
+.options button:hover:not(:disabled) { background: var(--green); color: var(--green-ink); }
+.options button:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
+.official { margin-top: 14px; border: 1px solid var(--line); border-left: 3px solid var(--green); border-radius: 10px; background: var(--surface-2); }
+.official > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 13px; font-weight: 600; color: var(--green); }
+.official > summary::-webkit-details-marker { display: none; }
+.official > summary svg { width: 15px; height: 15px; flex: none; }
+.official > summary > span:not(.src) { white-space: nowrap; }
+.official > summary .src { color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.official > summary .chev { margin-left: auto; transition: transform .15s; }
+.official[open] > summary .chev { transform: rotate(180deg); }
+.official .tbl { padding: 0 12px 10px; }
+.official .tbl + .tbl { border-top: 1px dashed var(--line); padding-top: 8px; }
+.official .tbl h4 { margin: 0 0 6px; font-size: 13px; }
+.official .tbl .md { overflow-x: auto; }
+.official .tbl .open { font-size: 12px; margin-top: 6px; display: inline-block; }
+.fc { margin-top: 12px; font-size: 13px; }
+.fc summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 4px 11px; font-size: 12.5px; font-weight: 600; }
+.fc summary::-webkit-details-marker { display: none; }
+.fc summary svg { width: 14px; height: 14px; }
+.fc.good summary { background: var(--green-soft); color: var(--green); }
+.fc.part summary { background: var(--gold-soft); color: var(--gold); }
+.fc ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.fc li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; }
+.fc li .mark { font-weight: 700; }
+.fc li.supported .mark { color: var(--ok); } .fc li.weak .mark { color: var(--gold); } .fc li.unsupported .mark { color: var(--bad); }
+.fc li.unsupported span:last-child { text-decoration: line-through; color: var(--muted); }
+.fc .why { color: var(--muted); font-size: 12px; }
+.source.staff-src { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); background: var(--gold-soft); }
+.source.staff-src .n { color: var(--gold); }
+.verified { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: .06em; }
+.verified svg { width: 13px; height: 13px; }
+.profile { max-width: 800px; margin: 0 auto 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.profile .pill { background: var(--green-soft); color: var(--green); border-color: transparent; }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { position: fixed; z-index: 38; top: 0; bottom: 0; left: 0; width: min(310px, 88vw); transform: translateX(-105%); transition: transform .2s; box-shadow: 10px 0 40px rgba(0,0,0,.18); }
+  body.side-open .side { transform: none; }
+  .menu-btn { display: inline-flex; }
+  .suggest { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .hero h1 { font-size: 24px; }
+  .steps3 { grid-template-columns: 1fr; }
+  .steps3 div { border-right: 0; border-bottom: 1px solid var(--line); }
+  .msg-user { max-width: 92%; }
+  .source { grid-template-columns: 22px minmax(0, 1fr); }
+  .source .acts { grid-column: 2; }
+}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="band-inner">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <button class="ghost icon menu-btn" id="menuBtn" type="button" aria-label="Show conversations">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5c2.4-1 4.8-1 7.2.4V19c-2.4-1.3-4.8-1.4-7.2-.4z"/><path d="M11.2 6.9c2.2-1.3 4.4-1.4 6.6-.4"/><circle cx="16.6" cy="13.4" r="2.9"/><path d="m18.8 15.6 2 2"/></svg></span>
+        <span><b>BIT Admissions Assistant</b><small>Beijing Institute of Technology · student project</small></span>
+      </a>
+    </div>
+    <div class="band-actions">
+      <button class="ghost icon" id="themeBtn" type="button" aria-label="Light or dark theme" title="Light / dark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+      </button>
+      <span id="account"></span>
+    </div>
+  </div>
+</header>
+<nav class="subnav" aria-label="Sections">
+  <div class="subnav-inner">
+    <a class="on" href="/">Ask a question</a>
+    <a href="#" id="docsLink">Official documents</a>
+    <a href="#" id="howLink">How it works</a>
+  </div>
+</nav>
+
+<div class="shell">
+  <aside class="side" id="side">
+    <button class="btn primary" id="newChat" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      New conversation
+    </button>
+    <div id="accountBox"></div>
+    <section>
+      <p class="label">Your conversations</p>
+      <div class="convs" id="convs"></div>
+    </section>
+    <details class="adv" id="advanced">
+      <summary class="label" style="margin:0">Answer method</summary>
+      <div class="modes" id="modes" role="radiogroup" aria-label="Answer method" style="margin-top:10px"></div>
+      <label class="switch" for="howToggle"><span>Show how answers are made</span><input type="checkbox" id="howToggle"></label>
+    </details>
+  </aside>
+
+  <main class="main">
+    <div id="chat">
+      <div class="banner" id="banner" hidden></div>
+      <div class="thread" id="thread"></div>
+    </div>
+    <div class="composer">
+      <div class="profile" id="profile" hidden></div>
+      <form id="form">
+        <textarea id="input" rows="1" placeholder="Ask about deadlines, documents, fees, scholarships, exchange…" aria-label="Your question"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Send" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+      <div class="hint"><span>Enter to send · Shift + Enter for a new line</span><span id="modeHint"></span></div>
+    </div>
+  </main>
+</div>
+
+<aside class="drawer" id="drawer" aria-label="How this answer was made">
+  <header><h2>How this answer was made</h2><button class="btn small" id="drawerClose" type="button">Close</button></header>
+  <div class="body" id="drawerBody"></div>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+<div id="modalRoot"></div>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span>Student project for the <em>Introduction to AI</em> course. Not an official service of Beijing Institute of Technology. Please confirm important details with the admissions office.</span>
+    <span>Zhongguancun · Liangxiang · Xishan campuses, Beijing</span>
+  </div>
+</footer>
+
+<script src="/static/common.js"></script>
+<script>
+(() => {
+  "use strict";
+  const { esc, renderMarkdown, api, toast, store, initTheme, fmtMs, fmtDate, docTitle, color, MODES, modeInfo, scoreChart, timeBar } = window.RAG;
+  const $ = (id) => document.getElementById(id);
+  const CHAT_MODES = MODES.filter((m) => m.id !== "llm_only");
+  const SUGGEST = [
+    ["Undergraduate", ["What is the 2026 application deadline for a BIT undergraduate degree?", "Which documents do I need to apply for an undergraduate degree?", "How much is the application fee for a bachelor's degree?"]],
+    ["Exchange", ["What is the online application period for fall exchange at BIT?", "How much is health insurance for a semester?", "Show me the exchange deadlines for both semesters as a table."]],
+    ["Getting started", ["Hello, how are you?", "What documents do I need to apply?", "Can I talk to a person?"]],
+  ];
+
+  const state = {
+    me: null, policy: { closed_minutes: 30, idle_hours: 4 },
+    conversations: [], cid: store.get("rag.cid", null), messages: [],
+    traces: {}, mode: store.get("rag.mode", "baseline"), showHow: store.get("rag.how", false),
+    busy: false, pendingQuestion: null, lastStaff: store.get("rag.lastStaff", 0), unread: new Set(),
+    settings: null,
+  };
+
+  initTheme($("themeBtn"));
+
+  /* ---------------- Account ---------------- */
+  async function loadMe() {
+    const me = await api("/api/me");
+    state.me = me.user; state.policy = me.policy;
+    const acc = $("account");
+    window.RAG.accountMenu(acc, state.me, { here: "chat", onSignOut: () => { store.set("rag.cid", null); location.reload(); } });
+    if (state.me) {
+      $("accountBox").innerHTML = `<div class="account-box user"><b>Signed in as ${esc(state.me.name)}</b><span>Your conversations are saved to your account. Replies from the admissions team appear in the conversation.</span><a class="btn small" href="/account">My account</a></div>`;
+    } else {
+      $("accountBox").innerHTML = `<div class="account-box guest"><b>Guest mode</b><span>Your conversation is deleted ${state.policy.closed_minutes} minutes after you close this page, or after ${state.policy.idle_hours} hours without a question.</span><a class="btn small" href="/login">Sign in to keep it</a></div>`;
+    }
+  }
+
+  /* ---------------- Conversations ---------------- */
+  async function loadConversations() {
+    const data = await api("/api/conversations");
+    state.conversations = data.conversations;
+    renderConversations();
+  }
+  function renderConversations() {
+    const box = $("convs");
+    if (!state.conversations.length) { box.innerHTML = `<p class="muted" style="font-size:12.5px;margin:0">No conversations yet.</p>`; return; }
+    box.innerHTML = state.conversations.map((c) => `
+      <div class="conv ${c.id === state.cid ? "on" : ""}" role="button" tabindex="0" data-cid="${esc(c.id)}">
+        <span style="min-width:0"><b>${esc(c.title)}${state.unread.has(c.id) ? '<i class="new-dot" title="New reply"></i>' : ""}</b><small>${fmtDate(c.last_activity)} · ${c.questions} question${c.questions === 1 ? "" : "s"}</small></span>
+        <button class="del" type="button" data-del="${esc(c.id)}" aria-label="Delete conversation" title="Delete">×</button>
+      </div>`).join("");
+  }
+  $("convs").addEventListener("click", async (e) => {
+    const del = e.target.closest("[data-del]");
+    if (del) {
+      e.stopPropagation();
+      const cid = del.dataset.del;
+      confirmModal("Delete this conversation?", "It is removed for good.", "Delete", async () => {
+        await api(`/api/conversations/${cid}`, { method: "DELETE" });
+        if (cid === state.cid) newConversation();
+        loadConversations();
+      });
+      return;
+    }
+    const row = e.target.closest("[data-cid]");
+    if (row) { openConversation(row.dataset.cid); document.body.classList.remove("side-open"); }
+  });
+  $("convs").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset.cid) openConversation(e.target.dataset.cid); });
+
+  async function openConversation(cid) {
+    try {
+      const data = await api(`/api/conversations/${cid}`);
+      state.cid = cid; store.set("rag.cid", cid);
+      state.messages = data.messages;
+      state.unread.delete(cid);
+      renderThread(); renderConversations();
+    } catch (err) {
+      if (err.status === 404) { state.cid = null; store.set("rag.cid", null); renderThread(); }
+    }
+  }
+  function newConversation() {
+    state.cid = null; store.set("rag.cid", null); state.messages = []; state.traces = {};
+    $("banner").hidden = true;
+    renderThread(); renderConversations(); $("input").focus();
+  }
+  $("newChat").onclick = () => { newConversation(); document.body.classList.remove("side-open"); };
+
+  /* ---------------- Methods ---------------- */
+  function renderModes() {
+    $("modes").innerHTML = CHAT_MODES.map((m) => `<button class="mode" type="button" role="radio" aria-checked="${m.id === state.mode}" data-mode="${m.id}">
+      <span class="dot" style="background:${color("--mode-" + m.id)}"></span><span><b>${m.name}</b><span class="d">${m.short}</span></span></button>`).join("");
+    $("modeHint").textContent = state.mode === "baseline" ? "" : "Method: " + modeInfo(state.mode).name;
+  }
+  $("modes").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]"); if (!b) return;
+    state.mode = b.dataset.mode; store.set("rag.mode", state.mode); renderModes();
+  });
+  $("howToggle").checked = state.showHow;
+  $("howToggle").onchange = (e) => { state.showHow = e.target.checked; store.set("rag.how", state.showHow); renderThread(); };
+  document.addEventListener("themechange", () => { renderModes(); renderThread(); });
+
+  /* ---------------- Thread ---------------- */
+  function heroHtml() {
+    return `<div class="hero">
+      <div class="eyebrow">International admissions</div>
+      <h1>How can we help with your application to BIT?</h1>
+      <p class="lead">Ask about undergraduate admission or exchange study. The assistant searches the official BIT documents, answers only from what it finds and shows the source of every answer. If the documents don't cover your question, it tells you who to contact instead of guessing.</p>
+      <div class="steps3">
+        <div><i>01</i><b>Search</b><span>Finds the passages in the official documents</span></div>
+        <div><i>02</i><b>Check</b><span>Keeps only passages that really answer the question</span></div>
+        <div><i>03</i><b>Answer</b><span>Writes a short answer and checks every statement against the sources</span></div>
+      </div>
+      <div class="suggest">${SUGGEST.map(([title, qs]) => `<section><p class="label">${title}</p>${qs.map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</section>`).join("")}</div>
+    </div>`;
+  }
+
+  function kindOf(m) {
+    const meta = m.meta || {};
+    if (meta.error) return "error";
+    if (meta.refused) return "refuse";
+    if (meta.intent === "GENERAL") return "scope";
+    if (meta.intent === "SMALLTALK") return meta.handoff ? "handoff" : "chat";
+    return meta.handoff ? "handoff" : "answer";
+  }
+
+  const ICON = {
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg>',
+    out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>',
+    sent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>',
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11M2 12v7a2 2 0 0 0 2 2h13.5a2 2 0 0 0 2-1.7l1.4-8A2 2 0 0 0 18.9 9H14V5a3 3 0 0 0-3-3z"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V3M22 12V5a2 2 0 0 0-2-2H6.5a2 2 0 0 0-2 1.7l-1.4 8A2 2 0 0 0 5.1 15H10v4a3 3 0 0 0 3 3z"/></svg>',
+    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 6.5c2.4-1 4.8-1 7.2.4V19c-2.4-1.3-4.8-1.4-7.2-.4z"/><path d="M11.2 6.9c2.2-1.3 4.4-1.4 6.6-.4V18"/></svg>',
+  };
+
+  function sourceList(m) {
+    const sources = (m.meta && m.meta.sources) || [];
+    if (!sources.length) return "";
+    const thr = state.settings && state.settings.relevance_threshold;
+    return `<div class="sources"><p class="label">Sources</p>${sources.map((s, k) => {
+      const pct = s.score == null ? 0 : Math.max(0, Math.min(1, s.score)) * 100;
+      const view = `/view?doc=${encodeURIComponent(s.source)}${s.heading ? "&section=" + encodeURIComponent(s.heading) : ""}`;
+      if (s.type === "staff") {
+        return `<div class="source staff-src" id="src-${m.id}-${k + 1}">
+        <span class="n">[${k + 1}]</span>
+        <div style="min-width:0"><div class="name">Answer from the admissions office</div><div class="head" title="${esc(s.heading)}">${esc(s.heading || "")}</div></div>
+        <div class="acts"><span class="verified">${ICON.shield}Verified${s.date ? " · " + esc(s.date) : ""}</span></div>
+        ${s.content ? `<details><summary>Show the answer</summary><div class="md">${renderMarkdown(s.content.replace(/^Section:[^\n]*\n/, ""))}</div></details>` : ""}
+      </div>`;
+      }
+      return `<div class="source" id="src-${m.id}-${k + 1}">
+        <span class="n">[${k + 1}]</span>
+        <div style="min-width:0"><div class="name" title="${esc(s.source)}">${esc(docTitle(s.source))}</div><div class="head" title="${esc(s.heading)}">${esc(s.heading || "")}</div></div>
+        <div class="acts">${s.score != null ? `<span class="meter" title="Relevance ${s.score.toFixed(2)}${thr != null ? " (threshold " + thr + ")" : ""}"><span style="width:${pct}%"></span>${thr != null ? `<i style="left:${thr * 100}%"></i>` : ""}</span>` : ""}
+          <a class="btn small" href="${view}" target="_blank" rel="noopener">Open</a><a class="btn small" href="/api/download/${encodeURIComponent(s.source)}" download>Download</a></div>
+        ${s.content ? `<details><summary>Show the passage</summary><div class="md">${renderMarkdown(s.content.replace(/^Section:[^\n]*\n/, "").replace(/^### Table:[^\n]*\n/m, ""))}</div></details>` : ""}
+      </div>`;
+    }).join("")}</div>`;
+  }
+
+  function messageHtml(m) {
+    if (m.role === "user") return `<div class="msg-user">${esc(m.content)}</div>`;
+    if (m.role === "staff") {
+      return `<div class="card answer staff"><div class="who"><span class="av">${ICON.person.replace('currentColor', '#fff')}</span>Reply from the admissions team · ${fmtDate(m.created_at)}</div><div class="md">${renderMarkdown(m.content)}</div></div>`;
+    }
+    const meta = m.meta || {};
+    const kind = kindOf(m);
+    const nSrc = (meta.sources || []).length;
+    const signedIn = !!state.me;
+    const notice = {
+      refuse: `<div class="notice refuse">${ICON.info}<div><b>Not in the official documents.</b> We've forwarded your question to the admissions team.${signedIn ? " Their reply will appear in this conversation." : " Sign in to receive their reply here."}</div></div>`,
+      scope: `<div class="notice scope">${ICON.out}<div><b>Outside admissions.</b> No documents were searched for this question.</div></div>`,
+      error: `<div class="notice error">${ICON.warn}<div><b>Something went wrong.</b> Please try again in a moment.</div></div>`,
+      handoff: `<div class="notice sent">${ICON.sent}<div><b>Forwarded to the admissions team.</b>${signedIn ? " Their reply will appear in this conversation." : " Sign in to receive their reply here."}</div></div>`,
+    }[kind] || "";
+    const isLast = state.messages.length && state.messages[state.messages.length - 1] === m;
+    if (meta.clarify) {
+      const intro = (m.content || "").split("\n\n")[0];
+      return `<div class="card answer" data-msg="${m.id}"><div class="who"><span class="av">${ICON.bot}</span>Admissions Assistant</div>
+        <div class="md">${renderMarkdown(intro)}</div>
+        <div class="options">${(meta.clarify.options || []).map((o) => `<button type="button" data-pick="${esc(o.value)}" ${isLast && !state.busy ? "" : "disabled"}>${esc(o.label)}</button>`).join("")}</div>
+        ${isLast ? '<p class="muted" style="font-size:12px;margin:10px 0 0">Or just type your answer.</p>' : ""}</div>`;
+    }
+    const extra = [];
+    if ((meta.conflicts || []).length) {
+      extra.push(`<div class="notice conflict">${ICON.warn}<div><b>The documents disagree.</b> This answer follows the most recent source:<ul>${meta.conflicts.map((c) => `<li>${esc(c.topic)}: ${c.values.map((v) => `${esc(v.value)} in ${esc(v.staff ? "the admissions office answer" : docTitle(v.source))}${v.legacy ? " (archived)" : v.year ? " (" + v.year + ")" : ""}`).join(" · ")}</li>`).join("")}</ul></div></div>`);
+    }
+    if ((meta.outdated || []).length) {
+      extra.push(`<div class="notice conflict">${ICON.info}<div><b>Partly based on an archived guide</b> (${meta.outdated.map((o) => esc(docTitle(o))).join(", ")}). Details may have changed, so please confirm them with the admissions office.</div></div>`);
+    }
+    const answering = meta.answered_question ? `<div class="answering">Answering your question: <b>“${esc(meta.answered_question)}”</b></div>` : "";
+    const fc = meta.fact_check;
+    let factHtml = "";
+    if (fc && fc.checked && kind === "answer") {
+      const ok = fc.supported + fc.weak === fc.checked && !fc.unsupported;
+      const label = ok
+        ? `${fc.checked === 1 ? "The statement was" : `All ${fc.checked} statements were`} found in the sources`
+        : `${fc.supported + fc.weak} of ${fc.checked} statements found in the sources${fc.removed ? ` · ${fc.removed} removed` : ""}`;
+      const why = { supported: "found in the sources", weak: "related source found, wording differs", unsupported: "number not in any source, removed" };
+      factHtml = `<details class="fc ${ok && !fc.weak ? "good" : "part"}"><summary>${ICON.shield}${label}</summary><ul>${(fc.statements || []).map((st) => `<li class="${st.status}"><span class="mark">${st.status === "supported" ? "✓" : st.status === "weak" ? "~" : "✕"}</span><span>${esc(st.text)} <span class="why">— ${why[st.status] || st.status}${st.missing && st.missing.length ? ": " + esc(st.missing.join(", ")) : ""}</span></span></li>`).join("")}</ul></details>`;
+    }
+    let tablesHtml = "";
+    if ((meta.tables || []).length && kind === "answer") {
+      // The official table(s) for this topic: open unless the answer already shows a table.
+      const answerHasTable = /^\s*\|.*\|\s*$/m.test(m.content || "");
+      const docs = [...new Set(meta.tables.map((t) => docTitle(t.source)))].join(", ");
+      tablesHtml = `<details class="official"${answerHasTable ? "" : " open"}><summary>${ICON.shield}<span>Official table${meta.tables.length > 1 ? "s" : ""}</span><span class="src">· ${esc(docs)}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>${meta.tables.map((t) => `<div class="tbl"><h4>${esc(t.title)}</h4><div class="md">${renderMarkdown(t.markdown)}</div><a class="open" href="/view?doc=${encodeURIComponent(t.source)}&section=${encodeURIComponent(t.heading || "")}" target="_blank" rel="noopener">Open in the document</a></div>`).join("")}</details>`;
+    }
+    const cachedPill = meta.cached ? `<span class="pill" title="Asked before (${esc(meta.cached.match || "")})">${ICON.bolt.replace("<svg", '<svg style="width:12px;height:12px;color:var(--gold)"')}Instant answer</span>` : "";
+    const cite = (n) => n <= nSrc ? `<button class="cite" type="button" data-cite="${n}" data-mid="${m.id}" title="Show source ${n}">${n}</button>` : `<span class="cite">${n}</span>`;
+    const body = `<div class="md">${renderMarkdown(m.content, { cite })}</div>`;
+    const showFoot = kind !== "chat" && kind !== "error";
+    const mode = meta.mode ? modeInfo(meta.mode) : null;
+    const rating = m.rating;
+    const foot = showFoot ? `<div class="foot-row">
+        ${cachedPill}
+        ${mode && state.showHow ? `<span class="pill"><span class="dot" style="background:${color("--mode-" + mode.id)}"></span>${mode.name}</span>` : ""}
+        ${meta.timings && meta.timings.total_ms && state.showHow ? `<span class="pill num">${fmtMs(meta.timings.total_ms)}</span>` : ""}
+        <span class="spacer"></span>
+        <button class="iconbtn ${rating === 1 ? "on" : ""}" type="button" data-rate="1" data-mid="${m.id}" title="Helpful" aria-label="Helpful">${ICON.up}</button>
+        <button class="iconbtn ${rating === -1 ? "on down" : ""}" type="button" data-rate="-1" data-mid="${m.id}" title="Not helpful" aria-label="Not helpful">${ICON.down}</button>
+        ${kind === "answer" ? `<button class="iconbtn" type="button" data-handoff="${m.id}">${ICON.person}Ask a person</button>` : ""}
+        ${state.showHow && state.traces[m.id] ? `<button class="iconbtn" type="button" data-how="${m.id}">How was this answered?</button>` : ""}
+      </div><div id="fb-${m.id}"></div>` : "";
+    return `<div class="card answer" data-msg="${m.id}"><div class="who"><span class="av">${ICON.bot}</span>Admissions Assistant</div>${notice}${extra.join("")}${answering}${body}${tablesHtml}${factHtml}${kind === "answer" || kind === "handoff" ? sourceList(m) : ""}${foot}</div>`;
+  }
+
+  function renderThread() {
+    const msgs = state.messages;
+    let html = msgs.length ? msgs.map(messageHtml).join("") : heroHtml();
+    if (state.busy) html += `<div class="card thinking"><div class="spinner" aria-hidden="true"></div><div><b>Searching the documents…</b> <span class="mono" id="elapsed">0 s</span><div class="muted" style="font-size:12px" id="queueNote">Everything runs on a local computer, so an answer can take up to a minute.</div></div></div>`;
+    $("thread").innerHTML = html;
+    const chat = $("chat"); chat.scrollTop = chat.scrollHeight;
+    renderProfile();
+  }
+
+  function renderProfile() {
+    const last = [...state.messages].reverse().find((m) => m.role === "assistant" && m.meta && m.meta.profile);
+    const items = (last && last.meta.profile) || [];
+    $("profile").hidden = !items.length;
+    $("profile").innerHTML = items.length ? `<span>What I know about you:</span>${items.map((p) => `<span class="pill">${esc(p.label)}</span>`).join("")}` : "";
+  }
+
+  $("thread").addEventListener("click", async (e) => {
+    const q = e.target.closest("[data-q]");
+    if (q) return ask(q.dataset.q);
+    const pick = e.target.closest("[data-pick]");
+    if (pick && !pick.disabled) return ask(pick.dataset.pick);
+    const c = e.target.closest("[data-cite]");
+    if (c) {
+      const el = document.getElementById(`src-${c.dataset.mid}-${c.dataset.cite}`);
+      if (el) { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1300); }
+      return;
+    }
+    const r = e.target.closest("[data-rate]");
+    if (r) return rate(+r.dataset.mid, +r.dataset.rate);
+    const h = e.target.closest("[data-handoff]");
+    if (h) {
+      try {
+        const res = await api("/api/handoff", { json: { message_id: +h.dataset.handoff } });
+        h.disabled = true; h.innerHTML = ICON.sent + "Sent to the admissions team";
+        toast(res.signed_in ? "Sent. The admissions team's reply will appear in this conversation." : "Sent. Sign in to receive the reply here, or contact the office directly.");
+      } catch (err) { toast(err.message); }
+      return;
+    }
+    const how = e.target.closest("[data-how]");
+    if (how) openDrawer(+how.dataset.how);
+  });
+
+  async function rate(mid, value) {
+    const msg = state.messages.find((m) => m.id === mid);
+    if (value === -1) {
+      $("fb-" + mid).innerHTML = `<form class="fb-form" data-fb="${mid}"><textarea class="input" rows="2" maxlength="1000" placeholder="What was wrong or missing? (optional)"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn small" type="button" data-cancel>Cancel</button><button class="btn small primary" type="submit">Send feedback</button></div></form>`;
+      const form = $("fb-" + mid).querySelector("form");
+      form.querySelector("textarea").focus();
+      form.querySelector("[data-cancel]").onclick = () => { $("fb-" + mid).innerHTML = ""; };
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        await sendRating(msg, -1, form.querySelector("textarea").value);
+        toast("Thank you. The admissions team will review this answer.");
+      };
+      return;
+    }
+    await sendRating(msg, 1);
+    toast("Thanks for the feedback!");
+  }
+  async function sendRating(msg, value, comment) {
+    try { await api("/api/feedback", { json: { message_id: msg.id, rating: value, comment: comment || null } }); msg.rating = value; renderThread(); }
+    catch (err) { toast(err.message); }
+  }
+
+  /* ---------------- Asking ---------------- */
+  let timer = null;
+  async function ask(question) {
+    question = (question || "").trim();
+    if (!question || state.busy) return;
+    if (!state.me && !sessionStorage.getItem("rag.guestOk")) { state.pendingQuestion = question; return guestWarning(); }
+    state.busy = true; updateSend();
+    const temp = { id: "pending", role: "user", content: question };
+    state.messages.push(temp);
+    renderThread();
+    const started = performance.now();
+    timer = setInterval(() => { const el = $("elapsed"); if (el) el.textContent = Math.round((performance.now() - started) / 1000) + " s"; }, 500);
+    api("/api/health").then((h) => {
+      const w = h && h.settings && (h.settings.waiting || 0) + (h.settings.busy ? 1 : 0);
+      if (w > 1 && $("queueNote")) $("queueNote").textContent = `${w - 1} other question${w > 2 ? "s are" : " is"} being answered first. Thanks for your patience.`;
+    }).catch(() => {});
+    try {
+      const res = await api("/api/ask", { json: { query: question, conversation_id: state.cid, retrieval_mode: state.mode, include_trace: state.showHow } });
+      temp.id = res.user_message_id;
+      const msg = { ...res.message, created_at: Date.now() / 1000 };
+      if (res.trace) state.traces[msg.id] = { trace: res.trace, timings: res.timings, question };
+      state.messages.push(msg);
+      if (state.cid !== res.conversation_id) { state.cid = res.conversation_id; store.set("rag.cid", state.cid); }
+      loadConversations();
+    } catch (err) {
+      state.messages.push({ id: "err" + Date.now(), role: "assistant", content: err.message, meta: { error: true } });
+    }
+    clearInterval(timer);
+    state.busy = false; updateSend();
+    renderThread();
+  }
+
+  function guestWarning() {
+    const p = state.policy;
+    modal(`<header><h2>You're not signed in</h2><button class="icon-x" data-close aria-label="Close">×</button></header>
+      <div class="body">
+        <p style="margin:0">You can ask questions as a guest, but your conversation is <b>not kept</b>:</p>
+        <ul style="margin:0;padding-left:20px"><li>it is deleted <b>${p.closed_minutes} minutes</b> after you close this page,</li><li>or after <b>${p.idle_hours} hours</b> without a new question while the page is open.</li></ul>
+        <p style="margin:0" class="muted">To come back to it later, sign in or create a free account. Your current conversation moves into your account.</p>
+        <div class="actions"><a class="btn" href="/login">Sign in or create account</a><button class="btn primary" data-guest type="button">Continue as guest</button></div>
+      </div>`, (root, close) => {
+      root.querySelector("[data-guest]").onclick = () => {
+        sessionStorage.setItem("rag.guestOk", "1"); close();
+        const q = state.pendingQuestion; state.pendingQuestion = null; ask(q);
+      };
+    });
+  }
+
+  const input = $("input");
+  const updateSend = () => { $("send").disabled = state.busy || !input.value.trim(); };
+  input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; updateSend(); });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); } });
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); const q = input.value; if (state.busy) return; input.value = ""; input.style.height = "auto"; updateSend(); ask(q); });
+
+  /* ---------------- Pipeline drawer ---------------- */
+  function openDrawer(mid) {
+    const item = state.traces[mid];
+    if (!item) return;
+    const tr = item.trace || {}, tm = item.timings || {};
+    const thr = state.settings && state.settings.relevance_threshold;
+    const msg = state.messages.find((m) => m.id === mid) || {};
+    const meta = msg.meta || {};
+    const refused = meta.refused;
+    const searchQ = tr.search_question && tr.search_question !== item.question ? tr.search_question : null;
+    const kept = (tr.selected || []).length;
+    const st = (n, title, ms, text, skip) => `<div class="st ${skip ? "skip" : ""}"><div class="b">${n}</div><div><div class="row"><b class="t">${title}</b><span class="mono muted">${ms != null ? fmtMs(ms) : skip ? "skipped" : ""}</span></div>${text ? `<p>${text}</p>` : ""}</div></div>`;
+    const cands = (tr.candidates || []).map((c, k) => {
+      const used = (tr.selected || []).some((s) => s.text === c.text);
+      return `<div class="cand ${used ? "kept" : ""}"><b>#${k + 1} ${esc(docTitle(c.source))}</b>${used ? ' <span class="pill ok" style="margin-left:6px">used</span>' : ""}<p>${esc(c.heading ? c.heading + " — " : "")}${esc(c.text)}</p></div>`;
+    }).join("");
+    $("drawerBody").innerHTML = `
+      <div><p class="label">Question</p><div>${esc(item.question)}</div></div>
+      <div><p class="label">Time per step · total ${fmtMs(tm.total_ms)}</p>${timeBar(tm)}</div>
+      <div class="tl">
+        ${st(1, "Understand the question", tm.context_ms, tr.history_turns ? `Used ${tr.history_turns} earlier messages.${searchQ ? ` Completed question: “${esc(searchQ)}”` : ""}` : "No earlier messages were needed.")}
+        ${st(2, "Check the topic", tm.intent_ms, "Recognised as an admissions question.")}
+        ${meta.cached ? st(3, "Answered from memory", tm.cache_ms, `This question was answered before (${esc(meta.cached.match || "")}), so the stored answer was used instead of waiting for the model.`) : `
+        ${st(3, "Search the documents", (tm.retrieve_ms || 0) + (tm.keyword_ms || 0), `${(tr.candidates || []).length} candidate passages found by meaning${tm.keyword_ms != null ? " and by exact keywords" : ""}${(tr.candidates || []).some((c) => c.source === "BIT admissions office") ? ", including verified answers from the admissions office" : ""}.`)}
+        ${st(4, "Check each passage", tm.rerank_ms, `${kept} of the best ${(tr.ranked || []).length} passed the relevance threshold${thr != null ? " (" + thr + ")" : ""}.${(tr.ranked || []).some((r) => r.adjusted) ? " Archived guides and documents for other applicant groups were ranked a little lower." : ""}`)}
+        ${st(5, "Write the answer", tm.generate_ms, refused ? (tm.generate_ms == null ? "Nothing relevant enough was found, so the assistant did not guess." : "The model found no answer in the passages.") : "Written only from the passages that passed.", tm.generate_ms == null && !refused)}
+        ${tm.refine_ms != null ? st(6, "Self-check", tm.refine_ms, tr.refined ? "The answer was improved after checking." : "The first answer was kept.") : ""}
+        ${tm.check_ms != null && meta.fact_check ? st(tm.refine_ms != null ? 7 : 6, "Fact check", tm.check_ms, `${meta.fact_check.supported + meta.fact_check.weak} of ${meta.fact_check.checked} statements found in the sources${meta.fact_check.unsupported ? `; ${meta.fact_check.unsupported} with a number that is in no source ${meta.fact_check.removed ? "were removed" : "were marked"}` : ""}.`) : ""}`}
+      </div>
+      ${(tr.ranked || []).length ? `<div><p class="label">Relevance of the best passages</p>${scoreChart(tr.ranked, thr)}<p class="muted" style="font-size:12px;margin:6px 0 0">Passages left of the gold line are dropped, so weak evidence never reaches the model.</p></div>` : ""}
+      ${cands ? `<details><summary class="label" style="cursor:pointer">All ${tr.candidates.length} candidate passages</summary><div class="cands">${cands}</div></details>` : ""}`;
+    $("drawer").classList.add("open"); $("scrim").hidden = false;
+  }
+  const closeDrawer = () => { $("drawer").classList.remove("open"); $("scrim").hidden = true; document.body.classList.remove("side-open"); };
+  $("drawerClose").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+  $("menuBtn").onclick = () => { document.body.classList.add("side-open"); $("scrim").hidden = false; };
+
+  /* ---------------- Modals ---------------- */
+  function modal(html, setup, wide) {
+    const root = document.createElement("div");
+    root.className = "modal-back";
+    root.innerHTML = `<div class="modal ${wide ? "wide" : ""}" role="dialog" aria-modal="true">${html}</div>`;
+    const close = () => root.remove();
+    root.addEventListener("click", (e) => { if (e.target === root || e.target.closest("[data-close]")) close(); });
+    document.addEventListener("keydown", function esc(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", esc); } });
+    $("modalRoot").appendChild(root);
+    if (setup) setup(root, close);
+    const first = root.querySelector("button.primary, input, a.btn");
+    if (first) first.focus();
+  }
+  function confirmModal(title, text, label, onYes) {
+    modal(`<header><h2>${esc(title)}</h2></header><div class="body"><p style="margin:0" class="muted">${esc(text)}</p><div class="actions"><button class="btn" data-close type="button">Cancel</button><button class="btn primary" data-yes type="button">${esc(label)}</button></div></div>`,
+      (root, close) => { root.querySelector("[data-yes]").onclick = () => { close(); onYes(); }; });
+  }
+
+  $("docsLink").onclick = async (e) => {
+    e.preventDefault();
+    let docs = [];
+    try { docs = (await api("/api/documents")).documents || []; } catch {}
+    modal(`<header><h2>Official documents</h2><button class="icon-x" data-close aria-label="Close">×</button></header>
+      <div class="body"><p class="muted" style="margin:0">The assistant answers only from these official BIT documents.</p>
+      <div class="doclist">${docs.length ? docs.map((d) => `<div class="row"><div><b>${esc(docTitle(d.source))}</b><div class="muted" style="font-size:12px">${d.chunks} passages${d.tables ? ` · ${d.tables} from tables` : ""}</div></div><div style="display:flex;gap:6px"><a class="btn small" target="_blank" rel="noopener" href="/view?doc=${encodeURIComponent(d.source)}">Open</a><a class="btn small" href="/api/download/${encodeURIComponent(d.source)}" download>Download</a></div></div>`).join("") : `<div class="empty">The document list is not available right now.</div>`}</div></div>`, null, true);
+  };
+  $("howLink").onclick = (e) => {
+    e.preventDefault();
+    modal(`<header><h2>How the assistant works</h2><button class="icon-x" data-close aria-label="Close">×</button></header>
+      <div class="body md">
+        <p>This is a <b>retrieval-augmented generation (RAG)</b> assistant. Instead of answering from memory, it first looks the answer up in the official BIT admission documents.</p>
+        <ol>
+          <li><b>Ask back:</b> if the answer depends on who you are (degree or exchange, which semester), it asks first instead of guessing.</li>
+          <li><b>Search:</b> it finds passages by meaning <i>and</i> by exact keywords (fees, years, test names), plus answers the admissions office has verified.</li>
+          <li><b>Check:</b> a second model scores each passage; passages below a relevance threshold are dropped. Current documents for your group are preferred over archived guides.</li>
+          <li><b>Answer:</b> a language model writes a short answer only from the passages that are left, and cites them like [1]. If two documents disagree, it tells you.</li>
+          <li><b>Fact check:</b> every statement is checked against the sources. A statement with a number that is in no source is removed.</li>
+        </ol>
+        <p>If no passage is relevant enough, it says so and forwards the question to the admissions team instead of guessing. When they answer, the assistant learns that answer for the next applicant. Questions that were asked before are answered instantly.</p>
+        <p class="muted">Under “Answer method” in the sidebar you can switch between five ways of searching. They are compared in the project's evaluation.</p>
+      </div>`, null, true);
+  };
+
+  /* ---------------- Heartbeat ---------------- */
+  let firstBeat = true; // replies already shown when the page loaded need no toast
+  async function heartbeat() {
+    try {
+      const res = await api("/api/heartbeat", { json: { since_staff_id: state.lastStaff } });
+      if (state.cid && !res.conversations.includes(state.cid)) {
+        const wasGuest = !state.me;
+        newConversation();
+        if (wasGuest) { $("banner").hidden = false; $("banner").innerHTML = `${ICON.info}<span>Your guest conversation was deleted after inactivity. <a href="/login">Sign in</a> to keep future conversations.</span>`; }
+      }
+      for (const s of res.staff) {
+        state.lastStaff = Math.max(state.lastStaff, s.id);
+        if (s.conversation_id === state.cid) { if (!firstBeat) { openConversation(state.cid); toast("New reply from the admissions team."); } }
+        else state.unread.add(s.conversation_id);
+      }
+      firstBeat = false;
+      store.set("rag.lastStaff", state.lastStaff);
+      if (res.staff.length) loadConversations();
+    } catch {}
+  }
+
+  async function loadSettings() { try { const h = await api("/api/health"); state.settings = h.settings || null; } catch {} }
+
+  (async function start() {
+    renderModes();
+    await loadMe().catch(() => {});
+    await loadConversations().catch(() => {});
+    if (state.cid && state.conversations.some((c) => c.id === state.cid)) await openConversation(state.cid);
+    else { state.cid = null; renderThread(); }
+    loadSettings();
+    heartbeat();
+    setInterval(heartbeat, 60000);
+  })();
+})();
+</script>
+</body>
+</html>

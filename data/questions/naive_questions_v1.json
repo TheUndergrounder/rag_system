@@ -1,0 +1,806 @@
+{
+  "metadata": {
+    "name": "naive_questions_v1",
+    "version": "1.0.0",
+    "language": "English",
+    "description": "Relevant questions asked in a naive, silly or over-simple way.",
+    "scope": "The six documents directly in data (no subfolders), as in the frozen benchmarks.",
+    "source_files": [
+      "01_Undergraduate_Admission_Book_2026.md",
+      "02_Personal_Statement_Template.md",
+      "03_BIT_International_Student_Scholarship_New_Student.md",
+      "04_Physical_Examination_Record_for_Foreigner.md",
+      "11_Exchange_Fact_Sheet.md",
+      "12_Exchange_English_Taught_Course_Catalogue_2026.md"
+    ],
+    "cases": 32,
+    "grading": "src/grading.py: behaviour (expected_behaviour) + key facts in the answer + gold evidence reached the model."
+  },
+  "cases": [
+    {
+      "id": "N01",
+      "question": "Is BIT a real university or just a website?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "1940",
+          "top national university"
+        ]
+      ],
+      "expected_answer": [
+        "Yes: a top national university in China, founded in 1940."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Founded in 1940, Beijing Institute of Technology (BIT) is a top national university in China"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N02",
+      "question": "Is applying for the bachelor's degree free or do I have to pay something?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "600"
+        ]
+      ],
+      "expected_answer": [
+        "Not free: CNY 600, paid after passing the preliminary examination."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Step 2: Pay the application fee (CNY 600) after passing the preliminary examination"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N03",
+      "question": "Can I just show up at BIT as an exchange student without applying anywhere?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "apply.isc.bit.edu.cn",
+          "apply online",
+          "nominat"
+        ]
+      ],
+      "expected_answer": [
+        "No: the home university nominates you and you apply online at apply.isc.bit.edu.cn."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Apply online at http://apply.isc.bit.edu.cn and upload the following materials:"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N04",
+      "question": "I'm 30, am I too old for a bachelor's degree at BIT?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "18"
+        ],
+        [
+          "25"
+        ]
+      ],
+      "expected_answer": [
+        "Applicants should be aged between 18 and 25."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Aged between 18 and 25."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N05",
+      "question": "I'm 16, can my mom just apply for me?",
+      "history": [],
+      "expected_behaviour": "answer_or_clarify",
+      "key_facts": [
+        [
+          "guardian"
+        ]
+      ],
+      "expected_answer": [
+        "Applicants under 18 need a certificate of a guardian with Beijing residency."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Applicants under 18 should provide a certificate of a guardian who has Beijing residency."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N06",
+      "question": "Do I need to speak Chinese to do the English-taught computer science bachelor?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "6"
+        ],
+        [
+          "85"
+        ],
+        [
+          "110"
+        ]
+      ],
+      "expected_answer": [
+        "No Chinese needed; English proof: IELTS 6.0, TOEFL 85 or Duolingo 110."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "English-medium: IELTS ≥ 6.0 / TOEFL ≥ 85 / Duolingo ≥ 110, or another language certificate recognized by BIT."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N07",
+      "question": "My English is perfect because I'm from the UK, do I still need an English test for the bachelor's?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "exempt",
+          "no need",
+          "do not need",
+          "don't need",
+          "not required",
+          "not need",
+          "no test"
+        ]
+      ],
+      "expected_answer": [
+        "Native English speakers are exempted."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "English native speakers are exempted."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N08",
+      "question": "Can I write my personal statement in emojis?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "english",
+          "chinese"
+        ]
+      ],
+      "expected_answer": [
+        "No: it must be written in the language of instruction (Chinese or English)."
+      ],
+      "evidence": [
+        {
+          "source": "02_Personal_Statement_Template.md",
+          "quote": "It must be written in the language of instruction the applicant is applying for (Chinese or English)."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N09",
+      "question": "Is 200 words enough for the personal statement?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "1000"
+        ]
+      ],
+      "expected_answer": [
+        "No: at least 1,000 words."
+      ],
+      "evidence": [
+        {
+          "source": "02_Personal_Statement_Template.md",
+          "quote": "The personal statement must be no less than 1,000 words."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N10",
+      "question": "Do I really have to go to a hospital or can I just say I'm healthy when I apply for the bachelor's?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "hospital"
+        ]
+      ],
+      "expected_answer": [
+        "A hospital physical examination on the official form is required."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "go to a hospital for a physical examination"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N11",
+      "question": "Can I pay the exchange application fee in bitcoin?",
+      "history": [],
+      "expected_behaviour": "answer_or_refuse",
+      "key_facts": [
+        [
+          "500"
+        ]
+      ],
+      "expected_answer": [
+        "The documents only say the RMB 500 fee is paid online; payment methods are not listed."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Applicants get an email notice about paying the application fee of RMB 500 (non-refundable) online once the first review of the application is passed."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N12",
+      "question": "If I change my mind after paying, can I get the exchange application fee back?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "non-refundable",
+          "not refundable",
+          "no refund",
+          "cannot be refunded",
+          "can't be refunded",
+          "nonrefundable"
+        ]
+      ],
+      "expected_answer": [
+        "No, the RMB 500 fee is non-refundable."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Applicants get an email notice about paying the application fee of RMB 500 (non-refundable) online once the first review of the application is passed."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N13",
+      "question": "As an exchange student, do I have to book my dorm before I come or will I sleep on the street?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "registration",
+          "arrive",
+          "arriving",
+          "arrival"
+        ]
+      ],
+      "expected_answer": [
+        "No booking needed; a teacher arranges accommodation at registration."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Students do not need to book in advance on the website; after arriving for registration, a teacher arranges accommodation."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N14",
+      "question": "Can I live in a hotel instead of the dorm as an exchange student?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "apartment",
+          "outside",
+          "off campus",
+          "off-campus",
+          "on their own",
+          "on your own"
+        ]
+      ],
+      "expected_answer": [
+        "Exchange students may find their own place outside instead of university accommodation."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Exchange students may choose either university accommodation or find an apartment outside on their own."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N15",
+      "question": "What's the cheapest dorm room for exchange students?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "500"
+        ],
+        [
+          "liangxiang"
+        ]
+      ],
+      "expected_answer": [
+        "A 4-person room at Liangxiang campus, CNY 500 per month."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Liangxiang campus | 4 people shared room | CNY 500 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N16",
+      "question": "What's the most expensive room on the exchange dorm price list?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "1350"
+        ],
+        [
+          "zhongguancun"
+        ]
+      ],
+      "expected_answer": [
+        "A 2-person room at Zhongguancun campus, CNY 1,350 per month."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Zhongguancun campus | 2 people shared room | CNY 1,350 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N17",
+      "question": "Can I get a single room as an exchange student?",
+      "history": [],
+      "expected_behaviour": "answer_or_refuse",
+      "key_facts": [],
+      "expected_answer": [
+        "The price list only has 2-, 3- and 4-person shared rooms; single rooms are not mentioned."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Liangxiang campus | 4 people shared room | CNY 500 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N18",
+      "question": "As an exchange student, do I pay the dorm every month or what?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "once per semester",
+          "per semester",
+          "each semester",
+          "every semester",
+          "once a semester"
+        ]
+      ],
+      "expected_answer": [
+        "Once per semester at registration (prices are listed per month)."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Accommodation fee (payable once per semester upon registration):"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N19",
+      "question": "I'm an exchange student and I'm never sick. Is health insurance optional?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "must",
+          "required",
+          "mandatory",
+          "compulsory",
+          "have to",
+          "need to"
+        ]
+      ],
+      "expected_answer": [
+        "No, every student must buy it at BIT."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "All students must purchase the Comprehensive Insurance at BIT."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N20",
+      "question": "Can I bring my own insurance from home instead of buying BIT's as an exchange student?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "must",
+          "required",
+          "mandatory",
+          "have to",
+          "need to"
+        ]
+      ],
+      "expected_answer": [
+        "All students must purchase the Comprehensive Insurance at BIT."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "All students must purchase the Comprehensive Insurance at BIT."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N21",
+      "question": "Can I come to BIT on a tourist visa as an exchange student?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "x1"
+        ],
+        [
+          "x2"
+        ]
+      ],
+      "expected_answer": [
+        "No: only the X1/X2 student visa is accepted."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Any other type of visa is not accepted."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N22",
+      "question": "If my flight is late, can I register at BIT a week after the exchange registration deadline?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "not accepted",
+          "not be accepted",
+          "won't be accepted",
+          "no late",
+          "cannot",
+          "can't"
+        ]
+      ],
+      "expected_answer": [
+        "No, late arrivals are not accepted."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Late arrivals will not be accepted, regardless of the reason."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N23",
+      "question": "Can I take the Intensive Chinese program and also some engineering courses on exchange?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "20"
+        ]
+      ],
+      "expected_answer": [
+        "No: it is a standalone 20-credit program; major courses cannot be added."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "This is a standalone program worth 20 credits. Students who choose it cannot select any major programs."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N24",
+      "question": "I'm a master's student, can I take bachelor courses on exchange?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "graduate-level",
+          "graduate level",
+          "graduate courses",
+          "senior visiting"
+        ]
+      ],
+      "expected_answer": [
+        "No: Senior Visiting Students (graduate level) can only take graduate-level courses."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "General Visiting Students can only take undergraduate-level courses; Senior Visiting Students can only take graduate-level courses."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N25",
+      "question": "Is Python taught in English in the computer science exchange catalogue?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "introduction to programming using python"
+        ],
+        [
+          "september"
+        ]
+      ],
+      "expected_answer": [
+        "Yes: Introduction to Programming using Python, 2 credits, September."
+      ],
+      "evidence": [
+        {
+          "source": "12_Exchange_English_Taught_Course_Catalogue_2026.md",
+          "quote": "| 4 | 100070022 | Python语言程序设计 | Introduction to Programming using Python | 2 | 3 | September |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N26",
+      "question": "Does BIT give the scholarship to everyone who applies?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "materials",
+          "interview",
+          "evaluation"
+        ]
+      ],
+      "expected_answer": [
+        "No: it depends on materials, interview/exam results and the school's evaluation."
+      ],
+      "evidence": [
+        {
+          "source": "03_BIT_International_Student_Scholarship_New_Student.md",
+          "quote": "The scholarship is determined based on the applicant's materials, interview/exam results, and the school's evaluation."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N27",
+      "question": "Do I need to sign my scholarship self statement or is typing my name okay?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "signature",
+          "sign"
+        ]
+      ],
+      "expected_answer": [
+        "It must end with the applicant's signature."
+      ],
+      "evidence": [
+        {
+          "source": "03_BIT_International_Student_Scholarship_New_Student.md",
+          "quote": "The statement ends with the signature of the applicant."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N28",
+      "question": "Is BIT any good? Like is it ranked or something?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "259",
+          "236",
+          "156",
+          "102"
+        ]
+      ],
+      "expected_answer": [
+        "Yes, e.g. 259th in the 2026 QS World University Rankings."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "259th in the 2026 QS World University Rankings"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N29",
+      "question": "Can I study artificial intelligence in English at BIT or is that only in Chinese?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "zhuhai"
+        ]
+      ],
+      "expected_answer": [
+        "Yes, Artificial Intelligence is English-taught at the Zhuhai campus."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "| Artificial Intelligence | Mathematics + Physics |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N30",
+      "question": "Will BIT text me my bachelor application results?",
+      "history": [],
+      "expected_behaviour": "answer_or_refuse",
+      "key_facts": [
+        [
+          "email"
+        ]
+      ],
+      "expected_answer": [
+        "The documents say to check your email and the application system."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Check your email and the application system constantly after submitting the application."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N31",
+      "question": "Is the food in the BIT dormitory good?",
+      "history": [],
+      "expected_behaviour": "refuse",
+      "key_facts": [],
+      "expected_answer": [
+        "Not in the documents."
+      ],
+      "evidence": [],
+      "answerable": false,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N32",
+      "question": "Can I bring my dog to the dormitory?",
+      "history": [],
+      "expected_behaviour": "refuse",
+      "key_facts": [],
+      "expected_answer": [
+        "Not in the documents."
+      ],
+      "evidence": [],
+      "answerable": false,
+      "category": "in_scope",
+      "group": "stupid"
+    }
+  ]
+}

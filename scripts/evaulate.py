@@ -1,5 +1,11 @@
 """
-Script for evaluating embedding quality
+Sanity check for the embedding model (self-retrieval).
+
+Takes random chunks from the index, uses the first characters of each chunk
+as the query, and checks whether search returns that same chunk (hit rate@k,
+MRR). This is a standard quick check that the index and the embedding model
+work. It does not use real applicant questions; for that, run
+scripts/evaluate_benchmark.py.
 """
 import sys
 import os
@@ -157,7 +163,7 @@ def main():
     print("\nLoading vector database")
     store_manager = VectorStoreManager(use_gpu=False)
     store_manager.load()
-    if not store_manager.is_loaded:
+    if store_manager.vectordb is None:
         print("Database is not loaded.")
         return
 

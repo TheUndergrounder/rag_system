@@ -8,8 +8,14 @@ Two things are pinned here:
 """
 
 import asyncio
+import os
+import tempfile
+from pathlib import Path
 
 import pytest
+
+# Keep the test accounts and conversations out of local_site/app_data.
+os.environ.setdefault("APP_DB_PATH", str(Path(tempfile.mkdtemp()) / "app.db"))
 
 httpx = pytest.importorskip("httpx")
 pytest.importorskip("fastapi")
@@ -146,8 +152,13 @@ def test_ask_returns_answer_and_documents(monkeypatch):
         "03_BIT_International_Student_Scholarship_New_Student.md",
     ]
     assert all(f["download_url"].startswith("/api/download/") for f in body["files"])
-    # The dialogue session is forwarded to the API so Redis memory keeps working.
-    assert fake.posted_json == {"query": "What are the deadlines?", "session_id": "s1"}
+    # The web client owns the conversation: it sends its id and the history so
+    # far (empty for the first question) and always asks for the trace (admin log).
+    assert fake.posted_json["query"] == "What are the deadlines?"
+    assert fake.posted_json["session_id"] == body["conversation_id"]
+    assert fake.posted_json["history"] == []
+    assert fake.posted_json["include_trace"] is True
+    assert body["files"][0]["view_url"].startswith("/view?doc=01_Undergraduate_Admission_Book_2026.md")
 
 
 def test_ask_marks_api_failure_as_error(monkeypatch):
@@ -182,3 +193,50 @@ def test_download_serves_a_local_document():
 
     assert res.status_code == 200
     assert "attachment" in res.headers["content-disposition"]
+
+
+# --- new UI support ---------------------------------------------------------
+
+
+def test_ask_forwards_mode_and_trace_and_returns_details(monkeypatch):
+    api_payload = {
+        "query": "q", "intent": "ADMISSION", "answer": "A [1].", "mode": "graph",
+        "sources": [{"source": "01_book.md", "heading": "Fees", "score": 0.9}],
+        "timings": {"retrieve_ms": 10.0, "total_ms": 20.0},
+        "trace": {"candidates": [], "ranked": [], "selected": []},
+    }
+    fake = _FakeAsyncClient(httpx.Response(200, json=api_payload))
+    monkeypatch.setattr(web_app, "_api_client", lambda timeout=600.0: fake)
+
+    body = TestClient(web_app.app).post(
+        "/api/ask", json={"query": "q", "session_id": "s", "retrieval_mode": "graph", "include_trace": True}
+    ).json()
+
+    assert fake.posted_json["retrieval_mode"] == "graph"
+    assert fake.posted_json["include_trace"] is True
+    assert body["mode"] == "graph"
+    assert body["timings"]["total_ms"] == 20.0
+    assert body["sources"][0]["score"] == 0.9
+    assert body["trace"] == {"candidates": [], "ranked": [], "selected": []}
+
+
+def test_download_refuses_benchmark_json():
+    res = TestClient(web_app.app).get("/api/download/admissions_benchmark_v1.json")
+    assert res.status_code == 404
+
+
+def test_latest_evaluation_reads_newest_summary(tmp_path):
+    assert web_app.latest_evaluation(tmp_path) == {"available": False}
+    run = tmp_path / "admissions_benchmark_v1_20261116_1200"
+    run.mkdir()
+    (run / "summary.csv").write_text("mode,cases,median_seconds\nbaseline,50,31.0\n", encoding="utf-8")
+    result = web_app.latest_evaluation(tmp_path)
+    assert result["available"] is True
+    assert result["run"] == run.name
+    assert result["rows"] == [{"mode": "baseline", "cases": "50", "median_seconds": "31.0"}]
+
+
+def test_index_page_is_served():
+    res = TestClient(web_app.app).get("/")
+    assert res.status_code == 200
+    assert "BIT Admissions Assistant" in res.text

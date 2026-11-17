@@ -45,3 +45,9 @@ rag_pipeline.log*
 
 # Local PDF conversion tests
 /tests/test_pdf_to_md.py
+
+# Web client accounts, conversations and query log (SQLite)
+local_site/app_data/
+
+# Verified staff answers (written in the admin console)
+knowledge/
