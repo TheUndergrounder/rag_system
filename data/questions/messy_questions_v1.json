@@ -1,0 +1,710 @@
+{
+  "metadata": {
+    "name": "messy_questions_v1",
+    "version": "1.0.0",
+    "language": "English",
+    "description": "Typos, fragments and questions missing context; asking back is correct for some.",
+    "scope": "The six documents directly in data (no subfolders), as in the frozen benchmarks.",
+    "source_files": [
+      "01_Undergraduate_Admission_Book_2026.md",
+      "02_Personal_Statement_Template.md",
+      "03_BIT_International_Student_Scholarship_New_Student.md",
+      "04_Physical_Examination_Record_for_Foreigner.md",
+      "11_Exchange_Fact_Sheet.md",
+      "12_Exchange_English_Taught_Course_Catalogue_2026.md"
+    ],
+    "cases": 30,
+    "grading": "src/grading.py: behaviour (expected_behaviour) + key facts in the answer + gold evidence reached the model."
+  },
+  "cases": [
+    {
+      "id": "M01",
+      "question": "deadline??",
+      "history": [],
+      "expected_behaviour": "clarify",
+      "key_facts": [],
+      "expected_answer": [
+        "Ask which kind of applicant (degree or exchange)."
+      ],
+      "evidence": [],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M02",
+      "question": "how much is it",
+      "history": [],
+      "expected_behaviour": "clarify_or_refuse",
+      "key_facts": [],
+      "expected_answer": [
+        "No topic given: ask what it refers to or say it is unclear."
+      ],
+      "evidence": [],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M03",
+      "question": "wen is the deadlin for exchnage nominaton spring",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "november 15",
+          "15 november",
+          "nov 15"
+        ]
+      ],
+      "expected_answer": [
+        "November 15."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Spring semester | November 15 | October 15 to December 1 of the previous year |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M04",
+      "question": "ielts score bachelor english",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "6"
+        ]
+      ],
+      "expected_answer": [
+        "IELTS 6.0."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "English-medium: IELTS ≥ 6.0 / TOEFL ≥ 85 / Duolingo ≥ 110, or another language certificate recognized by BIT."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M05",
+      "question": "dorm price liangxiang 4 ppl exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "500"
+        ]
+      ],
+      "expected_answer": [
+        "CNY 500 per month."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Liangxiang campus | 4 people shared room | CNY 500 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M06",
+      "question": "fee 4 apply exchange?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "500"
+        ]
+      ],
+      "expected_answer": [
+        "RMB 500, non-refundable."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Applicants get an email notice about paying the application fee of RMB 500 (non-refundable) online once the first review of the application is passed."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M07",
+      "question": "do i need recomendation leter for exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "lecturer",
+          "professor"
+        ]
+      ],
+      "expected_answer": [
+        "Yes, one letter from a lecturer or professor of the home university."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "One letter of recommendation from a lecturer or professor of the home university in the relevant school."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M08",
+      "question": "video??? exchange application how big",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "50"
+        ]
+      ],
+      "expected_answer": [
+        "MP4, at most 50 MB."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Self-introduction video file (MP4, size must not exceed 50 MB"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M09",
+      "question": "pasport how long valid exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "6",
+          "six"
+        ]
+      ],
+      "expected_answer": [
+        "At least 6 months after the end of study."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "the passport must be valid for at least 6 months after the end of study at BIT"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M10",
+      "question": "insurance price half year exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "400"
+        ],
+        [
+          "900"
+        ]
+      ],
+      "expected_answer": [
+        "RMB 400-900 for half a year."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Premium | 400-900 RMB for half a year, 800-1800 RMB for one year |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M11",
+      "question": "undergrad tuition english program per year how much",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "30000"
+        ]
+      ],
+      "expected_answer": [
+        "CNY 30,000 per year."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "- English-taught program tuition: CNY 30,000 per year"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M12",
+      "question": "chinese taught bachelor tuition",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "23000"
+        ]
+      ],
+      "expected_answer": [
+        "CNY 23,000 per year."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "- Chinese-taught program tuition: CNY 23,000 per year"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M13",
+      "question": "hsk level needed",
+      "history": [],
+      "expected_behaviour": "answer_or_clarify",
+      "key_facts": [
+        [
+          "5"
+        ]
+      ],
+      "expected_answer": [
+        "HSK 5 (degree: HSK5 ≥ 180), or ask which program."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Chinese-medium: HSK5 ≥ 180."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M14",
+      "question": "documents??",
+      "history": [],
+      "expected_behaviour": "clarify",
+      "key_facts": [],
+      "expected_answer": [
+        "Ask which kind of applicant."
+      ],
+      "evidence": [],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M15",
+      "question": "Data structures credits cs exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "3.5"
+        ]
+      ],
+      "expected_answer": [
+        "3.5 credits."
+      ],
+      "evidence": [
+        {
+          "source": "12_Exchange_English_Taught_Course_Catalogue_2026.md",
+          "quote": "| 2 | 100071004 | 数据结构 | Data Structures | 3.5 | 3 | September |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M16",
+      "question": "when transcript sent fall exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "march"
+        ],
+        [
+          "april"
+        ]
+      ],
+      "expected_answer": [
+        "March or April."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Fall semester | March or April |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M17",
+      "question": "can i defer exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "reapply",
+          "home institution",
+          "home university",
+          "new application"
+        ]
+      ],
+      "expected_answer": [
+        "Not through the ISO; reapply through the home institution and submit a new application."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Exchange students who have already been admitted cannot apply for a deferral through the International Students Office."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M18",
+      "question": "general visiting or senior visiting which one i pick master student exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "senior visiting"
+        ]
+      ],
+      "expected_answer": [
+        "Senior Visiting Student."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "- Graduate-level study: select \"Senior Visiting Student\""
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M19",
+      "question": "csca for computer science which subjects",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "mathematics",
+          "math"
+        ],
+        [
+          "physics"
+        ]
+      ],
+      "expected_answer": [
+        "Mathematics + Physics."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "| Computer Science and Technology | Mathematics + Physics |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M20",
+      "question": "personal statment min words",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "1000"
+        ]
+      ],
+      "expected_answer": [
+        "1,000 words."
+      ],
+      "evidence": [
+        {
+          "source": "02_Personal_Statement_Template.md",
+          "quote": "The personal statement must be no less than 1,000 words."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M21",
+      "question": "who do i email exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "incoming_exchange@bit.edu.cn"
+        ]
+      ],
+      "expected_answer": [
+        "incoming_exchange@bit.edu.cn"
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "- Email: incoming_exchange@bit.edu.cn"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M22",
+      "question": "undergrad office phone number",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "68918272"
+        ]
+      ],
+      "expected_answer": [
+        "86-10-68918272"
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "- Tel: 86-10-68918272"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M23",
+      "question": "is there app fee for bachelor",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "600"
+        ]
+      ],
+      "expected_answer": [
+        "CNY 600."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "- Application fee: CNY 600"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M24",
+      "question": "bachelor deadline 2026",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "june 1",
+          "1 june"
+        ]
+      ],
+      "expected_answer": [
+        "June 1, 2026."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "**Application deadline: June 1, 2026.**"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M25",
+      "question": "im 17 bachelor what extra do i need",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "guardian"
+        ]
+      ],
+      "expected_answer": [
+        "A certificate of a guardian with Beijing residency."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Applicants under 18 should provide a certificate of a guardian who has Beijing residency."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M26",
+      "question": "Hie much should I pay for accomodation?",
+      "history": [],
+      "expected_behaviour": "answer_or_clarify",
+      "key_facts": [
+        [
+          "1350"
+        ],
+        [
+          "500"
+        ]
+      ],
+      "expected_answer": [
+        "Per month: Zhongguancun CNY 900-1,350, Liangxiang CNY 500-900 by room type."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Zhongguancun campus | 2 people shared room | CNY 1,350 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M27",
+      "question": "accomodation fee when pay exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "semester"
+        ]
+      ],
+      "expected_answer": [
+        "Once per semester at registration."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Accommodation fee (payable once per semester upon registration):"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M28",
+      "question": "what fees exchange undergrad pay",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "500"
+        ],
+        [
+          "400"
+        ]
+      ],
+      "expected_answer": [
+        "Application fee CNY 500, insurance CNY 400-900 per half year, residence permit CNY 400, accommodation by room."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Application fee (online) | CNY 500 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M29",
+      "question": "visa type exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "x1"
+        ]
+      ],
+      "expected_answer": [
+        "Student visa X1/X2."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "All students must apply for a Student Visa (X1/X2)"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M30",
+      "question": "can i choose courses from other school exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "relevant school",
+          "within",
+          "only"
+        ]
+      ],
+      "expected_answer": [
+        "No, only within the relevant school."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Exchange students can only choose courses within the relevant school."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    }
+  ]
+}

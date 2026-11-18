@@ -15,13 +15,13 @@ transformers
 accelerate
 torch
 python-multipart
-ragas
 sentencepiece
 fastapi
 llama-cpp-python
 httpx
-typing
+python-dotenv
 pydantic
 redis>=5.0,<7
 fakeredis>=2.26
 pytest>=8.0
+uvicorn

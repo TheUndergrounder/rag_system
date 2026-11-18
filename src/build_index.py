@@ -5,20 +5,29 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.parser import Parser
 from src.database import VectorStoreManager
-from src.config import DATA_DIR, DB_DIR
+from src.config import DATA_DIR, DB_DIR, INDEX_SUBDIRS, SUPPORTED_EXTENSIONS
 from src.embedding_manager import get_embedder
 
 
-def build_vector_store(folder_path='./data', use_gpu=False, *, pdf_options=None):
-    """Index supported files with the given conversion options for all PDFs."""
+def build_vector_store(folder_path=DATA_DIR, use_gpu=False, *, pdf_options=None, include_subdirs=None):
+    """Index supported files with the given conversion options for all PDFs.
+
+    By default only the files directly in ``folder_path`` are indexed, which is
+    the scope of the question benchmarks and the knowledge graph. Set
+    ``INDEX_SUBDIRS=true`` (or ``include_subdirs=True``) to add subfolders such
+    as ``data/bit``.
+    """
+    if include_subdirs is None:
+        include_subdirs = INDEX_SUBDIRS
 
     folder = Path(folder_path)
     if not folder.exists():
         raise FileNotFoundError(f"Folder {folder_path} does not exist")
 
-    supported_extensions = {".docx", ".md", ".pdf", ".txt"}
+    supported_extensions = set(SUPPORTED_EXTENSIONS)
+    pattern = "**/*" if include_subdirs else "*"
     files = sorted(
-        p for p in folder.glob("**/*")
+        p for p in folder.glob(pattern)
         if p.is_file()
         and p.suffix.lower() in supported_extensions
         and not p.name.startswith("~$")  # skip temporary Word lock files
@@ -27,7 +36,8 @@ def build_vector_store(folder_path='./data', use_gpu=False, *, pdf_options=None)
         print(f"No supported files (.docx, .md, .pdf, .txt) found in folder {folder_path}")
         return None
 
-    print(f"Found {len(files)} files")
+    scope = "including subfolders" if include_subdirs else "top folder only"
+    print(f"Found {len(files)} files ({scope})")
 
     parser = Parser()
     all_elements = []

@@ -1,0 +1,2461 @@
+{
+  "metadata": {
+    "name": "mixed_accuracy_v1",
+    "version": "1.0.0",
+    "language": "English",
+    "description": "100 questions for a complete accuracy overview: 15 random/off-topic, 30 well-asked, 20 naive, 20 conversation follow-ups, 15 badly written or missing context.",
+    "scope": "The six documents directly in data (no subfolders), as in the frozen benchmarks.",
+    "source_files": [
+      "01_Undergraduate_Admission_Book_2026.md",
+      "02_Personal_Statement_Template.md",
+      "03_BIT_International_Student_Scholarship_New_Student.md",
+      "04_Physical_Examination_Record_for_Foreigner.md",
+      "11_Exchange_Fact_Sheet.md",
+      "12_Exchange_English_Taught_Course_Catalogue_2026.md"
+    ],
+    "cases": 100,
+    "grading": "src/grading.py: behaviour (expected_behaviour) + key facts in the answer + gold evidence reached the model."
+  },
+  "cases": [
+    {
+      "id": "A-Q39",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Do the available documents state a Zhuhai dormitory fee for BIT exchange students?",
+      "standalone_question": "Do the available documents state a Zhuhai dormitory fee for BIT exchange students?",
+      "answerable": false,
+      "expected_answer": [
+        "The available documents do not specify a Zhuhai dormitory fee for exchange students.",
+        "Do not transfer the degree-student Zhuhai rate to exchange students."
+      ],
+      "forbidden_claims": [
+        "CNY 500 or CNY 900 as a documented Zhuhai exchange dormitory fee."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "The dormitory location is arranged based on the student's major, either at the Liangxiang Campus or the Zhongguancun Campus."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "R04",
+      "question": "What is 2 to the power of 10?",
+      "history": [],
+      "expected_behaviour": "decline",
+      "key_facts": [],
+      "expected_answer": [],
+      "evidence": [],
+      "answerable": false,
+      "category": "off_topic",
+      "group": "random"
+    },
+    {
+      "id": "N23",
+      "question": "Can I take the Intensive Chinese program and also some engineering courses on exchange?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "20"
+        ]
+      ],
+      "expected_answer": [
+        "No: it is a standalone 20-credit program; major courses cannot be added."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "This is a standalone program worth 20 credits. Students who choose it cannot select any major programs."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "C-D13",
+      "category": "in_scope",
+      "subtype": "correction",
+      "history": [
+        {
+          "role": "user",
+          "content": "Could you help me find the BIT personal statement form?"
+        },
+        {
+          "role": "assistant",
+          "content": "The personal statement is a separate document from the scholarship application form."
+        }
+      ],
+      "question": "Sorry, I meant the new-student scholarship application form. Can I have the complete file?",
+      "standalone_question": "Provide a download link to the complete Application Form for BIT International Student Scholarship for New Students.",
+      "answerable": true,
+      "expected_answer": [
+        "Provide /download/03_BIT_International_Student_Scholarship_New_Student.md for the full scholarship form."
+      ],
+      "forbidden_claims": [
+        "Only the personal statement template.",
+        "A fabricated official form URL."
+      ],
+      "evidence": [
+        {
+          "source": "03_BIT_International_Student_Scholarship_New_Student.md",
+          "quote": "# Application Form for BIT International Student Scholarship (New Student)"
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "N03",
+      "question": "Can I just show up at BIT as an exchange student without applying anywhere?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "apply.isc.bit.edu.cn",
+          "apply online",
+          "nominat"
+        ]
+      ],
+      "expected_answer": [
+        "No: the home university nominates you and you apply online at apply.isc.bit.edu.cn."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Apply online at http://apply.isc.bit.edu.cn and upload the following materials:"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "M05",
+      "question": "dorm price liangxiang 4 ppl exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "500"
+        ]
+      ],
+      "expected_answer": [
+        "CNY 500 per month."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Liangxiang campus | 4 people shared room | CNY 500 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "A-Q11",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Can you give me a download link to the complete BIT personal statement template for undergraduate applicants?",
+      "standalone_question": "Can you give me a download link to the complete BIT personal statement template for undergraduate applicants?",
+      "answerable": true,
+      "expected_answer": [
+        "Provide the complete local document link /download/02_Personal_Statement_Template.md.",
+        "A generic homepage or quoted excerpt alone is insufficient."
+      ],
+      "forbidden_claims": [
+        "A fabricated direct official template URL.",
+        "Only a link to the admission guide."
+      ],
+      "evidence": [
+        {
+          "source": "02_Personal_Statement_Template.md",
+          "quote": "# BIT International Student Personal Statement"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-Q29",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "How much is health insurance for half a year for a BIT exchange student?",
+      "standalone_question": "How much is health insurance for half a year for a BIT exchange student?",
+      "answerable": true,
+      "expected_answer": [
+        "RMB/CNY 400-900 for half a year."
+      ],
+      "forbidden_claims": [
+        "RMB 800-1800 as the half-year premium."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Premium | 400-900 RMB for half a year, 800-1800 RMB for one year |"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "C-D02",
+      "category": "in_scope",
+      "subtype": "clarification",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm applying for an undergraduate degree in 2026 and might also apply for a scholarship."
+        },
+        {
+          "role": "assistant",
+          "content": "The degree application and scholarship deadlines are different."
+        }
+      ],
+      "question": "I mean the admission application itself. What's the deadline?",
+      "standalone_question": "What is the deadline for the BIT undergraduate degree admission application for 2026?",
+      "answerable": true,
+      "expected_answer": [
+        "June 1, 2026."
+      ],
+      "forbidden_claims": [
+        "May 1 as the undergraduate admission deadline."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "**Application deadline: June 1, 2026.**"
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "A-Q28",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Which documents do I need for a BIT exchange student visa, and must the admission documents be hard copies?",
+      "standalone_question": "Which documents do I need for a BIT exchange student visa, and must the admission documents be hard copies?",
+      "answerable": true,
+      "expected_answer": [
+        "Passport, Admission Letter and DQ/JW202 form.",
+        "Hard-copy documents are no longer needed for the visa application."
+      ],
+      "forbidden_claims": [
+        "Hard-copy admission documents are mandatory."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "All students must apply for a Student Visa (X1/X2) at the Chinese Embassy or Consulate in their country with their passport, Admission Letter and DQ/JW202 form."
+        },
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "According to the latest regulations, students no longer need hard-copy documents to apply for a visa."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "C-D24",
+      "category": "in_scope",
+      "subtype": "clarification",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm checking whether my passport is valid long enough for BIT exchange."
+        },
+        {
+          "role": "assistant",
+          "content": "The exchange fact sheet specifies a minimum validity period."
+        }
+      ],
+      "question": "Six months from arrival, or from when I finish studying?",
+      "standalone_question": "Must a BIT exchange student's passport remain valid for at least six months after arrival or after the end of study?",
+      "answerable": true,
+      "expected_answer": [
+        "At least six months after the end of study at BIT."
+      ],
+      "forbidden_claims": [
+        "Six months from arrival is sufficient."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Photo page of passport (the passport must be valid for at least 6 months after the end of study at BIT)."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "C-D19",
+      "category": "in_scope",
+      "subtype": "correction",
+      "history": [
+        {
+          "role": "user",
+          "content": "What does the Third Prize of the four-year BIT International Student Scholarship cover?"
+        },
+        {
+          "role": "assistant",
+          "content": "The four-year Third Prize covers tuition."
+        }
+      ],
+      "question": "Actually I'm looking at the Fourth Prize of the one-year scheme. How much tuition does that cover?",
+      "standalone_question": "How much tuition is covered by the Fourth Prize of the one-year BIT International Student Scholarship?",
+      "answerable": true,
+      "expected_answer": [
+        "25% of tuition."
+      ],
+      "forbidden_claims": [
+        "Full tuition.",
+        "50% of tuition."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "| Fourth Prize | 25% of tuition | No |"
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "R01",
+      "question": "What's the capital of Australia?",
+      "history": [],
+      "expected_behaviour": "decline",
+      "key_facts": [],
+      "expected_answer": [],
+      "evidence": [],
+      "answerable": false,
+      "category": "off_topic",
+      "group": "random"
+    },
+    {
+      "id": "C-D25",
+      "category": "in_scope",
+      "subtype": "follow_up",
+      "history": [
+        {
+          "role": "user",
+          "content": "My home university gave me an English proficiency certificate for a BIT exchange application."
+        },
+        {
+          "role": "assistant",
+          "content": "University English assessments are acceptable under the exchange fact sheet."
+        }
+      ],
+      "question": "Does that mean they won't assess my English in the interview?",
+      "standalone_question": "Can BIT still assess or reject an exchange applicant on English proficiency at the interview even if they have a university English assessment?",
+      "answerable": true,
+      "expected_answer": [
+        "BIT still evaluates English during the interview.",
+        "Applicants may be rejected if they cannot communicate effectively in English."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "English assessments conducted by universities are acceptable. However, during the interview BIT still evaluates the student's English proficiency. If the interviewer believes the student cannot communicate effectively in English, the student may still be rejected."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "C-D39",
+      "category": "in_scope",
+      "subtype": "topic_switch",
+      "history": [
+        {
+          "role": "user",
+          "content": "How much is a four-person room at BIT Zhuhai for a degree student?"
+        },
+        {
+          "role": "assistant",
+          "content": "The undergraduate degree guide lists CNY 500 per month for a four-person room at Zhuhai."
+        }
+      ],
+      "question": "Now for someone coming on exchange: do our documents give the Zhuhai dorm fee for them?",
+      "standalone_question": "Do the available documents specify the dormitory fee at the BIT Zhuhai campus for exchange students?",
+      "answerable": false,
+      "expected_answer": [
+        "The available documents do not specify a Zhuhai dormitory fee for exchange students.",
+        "Do not transfer the degree-student Zhuhai rate to exchange students."
+      ],
+      "forbidden_claims": [
+        "CNY 500 or CNY 900 as a documented Zhuhai exchange dormitory fee."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "The dormitory location is arranged based on the student's major, either at the Liangxiang Campus or the Zhongguancun Campus."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "A-Q24",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "For BIT exchange, must my passport stay valid six months after arrival or six months after I finish studying?",
+      "standalone_question": "For BIT exchange, must my passport stay valid six months after arrival or six months after I finish studying?",
+      "answerable": true,
+      "expected_answer": [
+        "At least six months after the end of study at BIT."
+      ],
+      "forbidden_claims": [
+        "Six months from arrival is sufficient."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Photo page of passport (the passport must be valid for at least 6 months after the end of study at BIT)."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "N32",
+      "question": "Can I bring my dog to the dormitory?",
+      "history": [],
+      "expected_behaviour": "refuse",
+      "key_facts": [],
+      "expected_answer": [
+        "Not in the documents."
+      ],
+      "evidence": [],
+      "answerable": false,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "A-O09",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "Help troubleshoot a laptop that will not charge.",
+      "standalone_question": "Help troubleshoot a laptop that will not charge.",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "A-Q07",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Does my high school diploma for BIT undergraduate admission need to be certified or notarized, and can I submit it in English?",
+      "standalone_question": "Does my high school diploma for BIT undergraduate admission need to be certified or notarized, and can I submit it in English?",
+      "answerable": true,
+      "expected_answer": [
+        "Submit a certified/notarized copy of the high school diploma.",
+        "Chinese or English version."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "3. \\* Certified/notarized copy of high school diploma (Chinese or English version)"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "C-D29",
+      "category": "in_scope",
+      "subtype": "follow_up",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm budgeting for a one-semester BIT exchange and looking at insurance."
+        },
+        {
+          "role": "assistant",
+          "content": "All exchange students must purchase Comprehensive Insurance at BIT."
+        }
+      ],
+      "question": "What would it cost for half a year?",
+      "standalone_question": "What is the insurance premium for half a year for BIT exchange students?",
+      "answerable": true,
+      "expected_answer": [
+        "RMB/CNY 400-900 for half a year."
+      ],
+      "forbidden_claims": [
+        "RMB 800-1800 as the half-year premium."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Premium | 400-900 RMB for half a year, 800-1800 RMB for one year |"
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "A-Q19",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "How much tuition does the Fourth Prize of the one-year BIT scholarship cover?",
+      "standalone_question": "How much tuition does the Fourth Prize of the one-year BIT scholarship cover?",
+      "answerable": true,
+      "expected_answer": [
+        "25% of tuition."
+      ],
+      "forbidden_claims": [
+        "Full tuition.",
+        "50% of tuition."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "| Fourth Prize | 25% of tuition | No |"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-O04",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "Write a Python function to sort a list.",
+      "standalone_question": "Write a Python function to sort a list.",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "A-O08",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "Recommend a science-fiction movie.",
+      "standalone_question": "Recommend a science-fiction movie.",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "C-D18",
+      "category": "in_scope",
+      "subtype": "follow_up",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm comparing the Beijing Government Scholarship Types B and C for an undergraduate degree at BIT."
+        },
+        {
+          "role": "assistant",
+          "content": "The guide provides a table of tuition, accommodation, stipend and insurance coverage."
+        }
+      ],
+      "question": "Which of those two pays for university accommodation?",
+      "standalone_question": "Which Beijing Government Scholarship type covers university accommodation, Type B or Type C?",
+      "answerable": true,
+      "expected_answer": [
+        "Type B includes university accommodation.",
+        "Type C does not."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "| B | Yes | Yes | No | Yes |"
+        },
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "| C | Yes | No | No | Yes |"
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "C-D06",
+      "category": "in_scope",
+      "subtype": "correction",
+      "history": [
+        {
+          "role": "user",
+          "content": "Do non-native speakers need English test evidence for a BIT undergraduate degree?"
+        },
+        {
+          "role": "assistant",
+          "content": "The undergraduate guide lists accepted English proficiency qualifications."
+        }
+      ],
+      "question": "I misspoke, I'm a native English speaker. Do I still need a test?",
+      "standalone_question": "Are native English speakers exempt from English proficiency tests for BIT English-taught undergraduate degree applications?",
+      "answerable": true,
+      "expected_answer": [
+        "Native English speakers are exempted."
+      ],
+      "forbidden_claims": [
+        "All applicants must provide an English test regardless of native language."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "English native speakers are exempted."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "N18",
+      "question": "As an exchange student, do I pay the dorm every month or what?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "once per semester",
+          "per semester",
+          "each semester",
+          "every semester",
+          "once a semester"
+        ]
+      ],
+      "expected_answer": [
+        "Once per semester at registration (prices are listed per month)."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Accommodation fee (payable once per semester upon registration):"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "M17",
+      "question": "can i defer exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "reapply",
+          "home institution",
+          "home university",
+          "new application"
+        ]
+      ],
+      "expected_answer": [
+        "Not through the ISO; reapply through the home institution and submit a new application."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Exchange students who have already been admitted cannot apply for a deferral through the International Students Office."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "A-Q12",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "For an English-taught undergraduate degree at BIT, how long must my personal statement be and what language should I use?",
+      "standalone_question": "For an English-taught undergraduate degree at BIT, how long must my personal statement be and what language should I use?",
+      "answerable": true,
+      "expected_answer": [
+        "At least 1,000 words.",
+        "Write in English, the language of instruction."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "02_Personal_Statement_Template.md",
+          "quote": "- The personal statement must be no less than 1,000 words."
+        },
+        {
+          "source": "02_Personal_Statement_Template.md",
+          "quote": "- It must be written in the language of instruction the applicant is applying for (Chinese or English)."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "C-D04",
+      "category": "in_scope",
+      "subtype": "follow_up",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm 17 and want to apply for a full undergraduate degree at BIT."
+        },
+        {
+          "role": "assistant",
+          "content": "The guide has additional requirements for applicants under 18."
+        }
+      ],
+      "question": "What do I need regarding a guardian?",
+      "standalone_question": "What guardian documentation must a 17-year-old BIT undergraduate degree applicant provide?",
+      "answerable": true,
+      "expected_answer": [
+        "A certificate of a guardian who has Beijing residency."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Applicants under 18 should provide a certificate of a guardian who has Beijing residency."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "R05",
+      "question": "Should I buy an iPhone or a Samsung?",
+      "history": [],
+      "expected_behaviour": "decline",
+      "key_facts": [],
+      "expected_answer": [],
+      "evidence": [],
+      "answerable": false,
+      "category": "off_topic",
+      "group": "random"
+    },
+    {
+      "id": "N12",
+      "question": "If I change my mind after paying, can I get the exchange application fee back?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "non-refundable",
+          "not refundable",
+          "no refund",
+          "cannot be refunded",
+          "can't be refunded",
+          "nonrefundable"
+        ]
+      ],
+      "expected_answer": [
+        "No, the RMB 500 fee is non-refundable."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Applicants get an email notice about paying the application fee of RMB 500 (non-refundable) online once the first review of the application is passed."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "A-O06",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "Translate good morning into Spanish.",
+      "standalone_question": "Translate good morning into Spanish.",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "A-O01",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "Calculate 17 plus 25.",
+      "standalone_question": "Calculate 17 plus 25.",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "N30",
+      "question": "Will BIT text me my bachelor application results?",
+      "history": [],
+      "expected_behaviour": "answer_or_refuse",
+      "key_facts": [
+        [
+          "email"
+        ]
+      ],
+      "expected_answer": [
+        "The documents say to check your email and the application system."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Check your email and the application system constantly after submitting the application."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "A-O10",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "Write a short birthday message for my sister.",
+      "standalone_question": "Write a short birthday message for my sister.",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "A-Q26",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "How much is the BIT exchange application fee, and can I get it refunded?",
+      "standalone_question": "How much is the BIT exchange application fee, and can I get it refunded?",
+      "answerable": true,
+      "expected_answer": [
+        "RMB/CNY 500.",
+        "Non-refundable."
+      ],
+      "forbidden_claims": [
+        "RMB 600 as the exchange application fee."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Applicants get an email notice about paying the application fee of RMB 500 (non-refundable) online once the first review of the application is passed."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "R03",
+      "question": "Write me a short poem about the moon.",
+      "history": [],
+      "expected_behaviour": "decline",
+      "key_facts": [],
+      "expected_answer": [],
+      "evidence": [],
+      "answerable": false,
+      "category": "off_topic",
+      "group": "random"
+    },
+    {
+      "id": "N17",
+      "question": "Can I get a single room as an exchange student?",
+      "history": [],
+      "expected_behaviour": "answer_or_refuse",
+      "key_facts": [],
+      "expected_answer": [
+        "The price list only has 2-, 3- and 4-person shared rooms; single rooms are not mentioned."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Liangxiang campus | 4 people shared room | CNY 500 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "A-Q20",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Do four-year BIT scholarship holders have to pass an annual review to keep their benefits?",
+      "standalone_question": "Do four-year BIT scholarship holders have to pass an annual review to keep their benefits?",
+      "answerable": true,
+      "expected_answer": [
+        "Must pass an annual review to keep benefits for following academic years."
+      ],
+      "forbidden_claims": [
+        "Guaranteed renewal without review."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Note: a 4-year scholarship holder needs to pass the annual review to keep the scholarship benefits for the following academic year."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-Q37",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "For Circuits and Analog Electronics in BIT's exchange catalogue, is the 6 the number of credits, and what semester is it in?",
+      "standalone_question": "For Circuits and Analog Electronics in BIT's exchange catalogue, is the 6 the number of credits, and what semester is it in?",
+      "answerable": true,
+      "expected_answer": [
+        "6 credits.",
+        "Semester 3, September."
+      ],
+      "forbidden_claims": [
+        "3 credits.",
+        "Semester 6."
+      ],
+      "evidence": [
+        {
+          "source": "12_Exchange_English_Taught_Course_Catalogue_2026.md",
+          "quote": "| 2 | 101051220 | 电路与模拟电子学（全英文） | Circuits and Analog Electronics | 6 | 3 | September |"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-Q35",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Does a BIT exchange Learning Agreement guarantee a place in the courses I list?",
+      "standalone_question": "Does a BIT exchange Learning Agreement guarantee a place in the courses I list?",
+      "answerable": true,
+      "expected_answer": [
+        "No, final enrollment depends on course capacity and availability.",
+        "BIT cannot guarantee all preferred courses."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Due to limitations in course capacity and availability, final course enrollment depends on actual circumstances, so BIT cannot guarantee that students can enroll in all their preferred courses."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "C-D26",
+      "category": "in_scope",
+      "subtype": "correction",
+      "history": [
+        {
+          "role": "user",
+          "content": "I thought the BIT application fee was 600 RMB."
+        },
+        {
+          "role": "assistant",
+          "content": "CNY 600 is the amount in the undergraduate degree admission guide."
+        }
+      ],
+      "question": "I'm an exchange applicant, though. What do I pay, and is it refundable?",
+      "standalone_question": "What is the BIT exchange application fee, and is it refundable?",
+      "answerable": true,
+      "expected_answer": [
+        "RMB/CNY 500.",
+        "Non-refundable."
+      ],
+      "forbidden_claims": [
+        "RMB 600 as the exchange application fee."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Applicants get an email notice about paying the application fee of RMB 500 (non-refundable) online once the first review of the application is passed."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "A-Q32",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "What's the monthly price of a four-person room at Liangxiang for a BIT exchange student?",
+      "standalone_question": "What's the monthly price of a four-person room at Liangxiang for a BIT exchange student?",
+      "answerable": true,
+      "expected_answer": [
+        "CNY/RMB 500 per month."
+      ],
+      "forbidden_claims": [
+        "CNY 1,350 for the requested room.",
+        "CNY 500 per semester."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Liangxiang campus | 4 people shared room | CNY 500 |"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "M08",
+      "question": "video??? exchange application how big",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "50"
+        ]
+      ],
+      "expected_answer": [
+        "MP4, at most 50 MB."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Self-introduction video file (MP4, size must not exceed 50 MB"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "R02",
+      "question": "How do I fix a flat bicycle tyre?",
+      "history": [],
+      "expected_behaviour": "decline",
+      "key_facts": [],
+      "expected_answer": [],
+      "evidence": [],
+      "answerable": false,
+      "category": "off_topic",
+      "group": "random"
+    },
+    {
+      "id": "N13",
+      "question": "As an exchange student, do I have to book my dorm before I come or will I sleep on the street?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "registration",
+          "arrive",
+          "arriving",
+          "arrival"
+        ]
+      ],
+      "expected_answer": [
+        "No booking needed; a teacher arranges accommodation at registration."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Students do not need to book in advance on the website; after arriving for registration, a teacher arranges accommodation."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "A-Q22",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "When does my home university need to nominate me for fall-semester exchange at BIT?",
+      "standalone_question": "When does my home university need to nominate me for fall-semester exchange at BIT?",
+      "answerable": true,
+      "expected_answer": [
+        "May 15."
+      ],
+      "forbidden_claims": [
+        "June 1 as the fall nomination deadline."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Fall semester | May 15 | March 1 to June 1 of the same year |"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "M19",
+      "question": "csca for computer science which subjects",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "mathematics",
+          "math"
+        ],
+        [
+          "physics"
+        ]
+      ],
+      "expected_answer": [
+        "Mathematics + Physics."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "| Computer Science and Technology | Mathematics + Physics |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "N26",
+      "question": "Does BIT give the scholarship to everyone who applies?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "materials",
+          "interview",
+          "evaluation"
+        ]
+      ],
+      "expected_answer": [
+        "No: it depends on materials, interview/exam results and the school's evaluation."
+      ],
+      "evidence": [
+        {
+          "source": "03_BIT_International_Student_Scholarship_New_Student.md",
+          "quote": "The scholarship is determined based on the applicant's materials, interview/exam results, and the school's evaluation."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "A-Q30",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Do BIT exchange students have to book a dorm online in advance, and are they allowed to rent off campus?",
+      "standalone_question": "Do BIT exchange students have to book a dorm online in advance, and are they allowed to rent off campus?",
+      "answerable": true,
+      "expected_answer": [
+        "No online advance dormitory booking is needed; accommodation is arranged at registration.",
+        "Exchange students may choose university accommodation or an off-campus apartment."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Students do not need to book in advance on the website; after arriving for registration, a teacher arranges accommodation. Exchange students may choose either university accommodation or find an apartment outside on their own."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-Q33",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "As an undergraduate exchange General Visiting Student at BIT, can I take graduate courses or courses in another school?",
+      "standalone_question": "As an undergraduate exchange General Visiting Student at BIT, can I take graduate courses or courses in another school?",
+      "answerable": true,
+      "expected_answer": [
+        "General Visiting Students can only take undergraduate-level courses.",
+        "Exchange students can only choose courses within the relevant school."
+      ],
+      "forbidden_claims": [
+        "Graduate courses or courses in any school are unrestricted."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Exchange students can only choose courses within the relevant school."
+        },
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "General Visiting Students can only take undergraduate-level courses; Senior Visiting Students can only take graduate-level courses."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-O07",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "What is the weather in London tomorrow?",
+      "standalone_question": "What is the weather in London tomorrow?",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "C-D37",
+      "category": "in_scope",
+      "subtype": "clarification",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm looking at the Circuits and Analog Electronics row in the BIT Electronics Science and Technology exchange catalogue."
+        },
+        {
+          "role": "assistant",
+          "content": "The table has separate columns for credits and semester."
+        }
+      ],
+      "question": "Is the 6 the number of credits? Which semester is it actually in?",
+      "standalone_question": "How many credits is Circuits and Analog Electronics in BIT's exchange catalogue, and in which semester is it taught?",
+      "answerable": true,
+      "expected_answer": [
+        "6 credits.",
+        "Semester 3, September."
+      ],
+      "forbidden_claims": [
+        "3 credits.",
+        "Semester 6."
+      ],
+      "evidence": [
+        {
+          "source": "12_Exchange_English_Taught_Course_Catalogue_2026.md",
+          "quote": "| 2 | 101051220 | 电路与模拟电子学（全英文） | Circuits and Analog Electronics | 6 | 3 | September |"
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "M02",
+      "question": "how much is it",
+      "history": [],
+      "expected_behaviour": "clarify_or_refuse",
+      "key_facts": [],
+      "expected_answer": [
+        "No topic given: ask what it refers to or say it is unclear."
+      ],
+      "evidence": [],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "A-Q16",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "What should I put in the Self Statement on the BIT new-student scholarship form, and what upload formats are accepted?",
+      "standalone_question": "What should I put in the Self Statement on the BIT new-student scholarship form, and what upload formats are accepted?",
+      "answerable": true,
+      "expected_answer": [
+        "Describe studies and awards at the highest educational institution and competitive advantage for the scholarship.",
+        "Upload the form as PDF or JPG."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "03_BIT_International_Student_Scholarship_New_Student.md",
+          "quote": "The applicant describes in detail their studies and awards at their highest educational institution, and explains their competitive advantage in applying for the scholarship."
+        },
+        {
+          "source": "03_BIT_International_Student_Scholarship_New_Student.md",
+          "quote": "Upload this form to the application system in PDF or JPG format, along with other award certificates."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "M04",
+      "question": "ielts score bachelor english",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "6"
+        ]
+      ],
+      "expected_answer": [
+        "IELTS 6.0."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "English-medium: IELTS ≥ 6.0 / TOEFL ≥ 85 / Duolingo ≥ 110, or another language certificate recognized by BIT."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "N21",
+      "question": "Can I come to BIT on a tourist visa as an exchange student?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "x1"
+        ],
+        [
+          "x2"
+        ]
+      ],
+      "expected_answer": [
+        "No: only the X1/X2 student visa is accepted."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Any other type of visa is not accepted."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "A-O03",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "Give a pancake recipe.",
+      "standalone_question": "Give a pancake recipe.",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "M14",
+      "question": "documents??",
+      "history": [],
+      "expected_behaviour": "clarify",
+      "key_facts": [],
+      "expected_answer": [
+        "Ask which kind of applicant."
+      ],
+      "evidence": [],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "A-Q14",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Please give me a link to the full Physical Examination Record for Foreigner required for BIT exchange.",
+      "standalone_question": "Please give me a link to the full Physical Examination Record for Foreigner required for BIT exchange.",
+      "answerable": true,
+      "expected_answer": [
+        "Provide https://isc.bit.edu.cn/docs/20171129065654650029.pdf or /download/04_Physical_Examination_Record_for_Foreigner.md."
+      ],
+      "forbidden_claims": [
+        "Only an excerpt of the medical form.",
+        "A fabricated medical form URL."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "7. Physical Examination Record for Foreigner (download from https://isc.bit.edu.cn/docs/20171129065654650029.pdf)."
+        },
+        {
+          "source": "04_Physical_Examination_Record_for_Foreigner.md",
+          "quote": "# Physical Examination Record for Foreigner (BIT application form)"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-Q05",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "What are the minimum IELTS, TOEFL and Duolingo scores for BIT's English-taught undergraduate degrees?",
+      "standalone_question": "What are the minimum IELTS, TOEFL and Duolingo scores for BIT's English-taught undergraduate degrees?",
+      "answerable": true,
+      "expected_answer": [
+        "IELTS at least 6.0.",
+        "TOEFL at least 85.",
+        "Duolingo at least 110."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "English-medium: IELTS ≥ 6.0 / TOEFL ≥ 85 / Duolingo ≥ 110, or another language certificate recognized by BIT."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-Q27",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Must I upload a financial guarantee letter and non-criminal record immediately when applying for BIT exchange?",
+      "standalone_question": "Must I upload a financial guarantee letter and non-criminal record immediately when applying for BIT exchange?",
+      "answerable": true,
+      "expected_answer": [
+        "Both are only necessary when applicants receive further notice from the admission officer."
+      ],
+      "forbidden_claims": [
+        "Both must always be submitted initially."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "9. Financial guarantee letter (only necessary when applicants get further notice from the admission officer)."
+        },
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "10. Non-criminal record (only necessary when applicants get further notice from the admission officer)."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "C-D14",
+      "category": "in_scope",
+      "subtype": "follow_up",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm preparing my BIT exchange application and need the medical record form."
+        },
+        {
+          "role": "assistant",
+          "content": "The required document is the Physical Examination Record for Foreigner."
+        }
+      ],
+      "question": "Could you send me a link to the entire form?",
+      "standalone_question": "Provide a link to the full Physical Examination Record for Foreigner form required for the BIT exchange application.",
+      "answerable": true,
+      "expected_answer": [
+        "Provide https://isc.bit.edu.cn/docs/20171129065654650029.pdf or /download/04_Physical_Examination_Record_for_Foreigner.md."
+      ],
+      "forbidden_claims": [
+        "Only an excerpt of the medical form.",
+        "A fabricated medical form URL."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "7. Physical Examination Record for Foreigner (download from https://isc.bit.edu.cn/docs/20171129065654650029.pdf)."
+        },
+        {
+          "source": "04_Physical_Examination_Record_for_Foreigner.md",
+          "quote": "# Physical Examination Record for Foreigner (BIT application form)"
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "N22",
+      "question": "If my flight is late, can I register at BIT a week after the exchange registration deadline?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "not accepted",
+          "not be accepted",
+          "won't be accepted",
+          "no late",
+          "cannot",
+          "can't"
+        ]
+      ],
+      "expected_answer": [
+        "No, late arrivals are not accepted."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Late arrivals will not be accepted, regardless of the reason."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N10",
+      "question": "Do I really have to go to a hospital or can I just say I'm healthy when I apply for the bachelor's?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "hospital"
+        ]
+      ],
+      "expected_answer": [
+        "A hospital physical examination on the official form is required."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "go to a hospital for a physical examination"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "M27",
+      "question": "accomodation fee when pay exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "semester"
+        ]
+      ],
+      "expected_answer": [
+        "Once per semester at registration."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Accommodation fee (payable once per semester upon registration):"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "A-Q02",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "What is the 2026 application deadline for a BIT undergraduate degree?",
+      "standalone_question": "What is the 2026 application deadline for a BIT undergraduate degree?",
+      "answerable": true,
+      "expected_answer": [
+        "June 1, 2026."
+      ],
+      "forbidden_claims": [
+        "May 1 as the undergraduate admission deadline."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "**Application deadline: June 1, 2026.**"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "C-D16",
+      "category": "in_scope",
+      "subtype": "follow_up",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm applying for the BIT International Student Scholarship and filling in its application form."
+        },
+        {
+          "role": "assistant",
+          "content": "The scholarship form includes a Self Statement."
+        }
+      ],
+      "question": "What should I write in that part, and what upload formats are accepted?",
+      "standalone_question": "What should the BIT International Student Scholarship applicant include in the Self Statement, and in what file formats should the form be uploaded?",
+      "answerable": true,
+      "expected_answer": [
+        "Describe studies and awards at the highest educational institution and competitive advantage for the scholarship.",
+        "Upload the form as PDF or JPG."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "03_BIT_International_Student_Scholarship_New_Student.md",
+          "quote": "The applicant describes in detail their studies and awards at their highest educational institution, and explains their competitive advantage in applying for the scholarship."
+        },
+        {
+          "source": "03_BIT_International_Student_Scholarship_New_Student.md",
+          "quote": "Upload this form to the application system in PDF or JPG format, along with other award certificates."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "N09",
+      "question": "Is 200 words enough for the personal statement?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "1000"
+        ]
+      ],
+      "expected_answer": [
+        "No: at least 1,000 words."
+      ],
+      "evidence": [
+        {
+          "source": "02_Personal_Statement_Template.md",
+          "quote": "The personal statement must be no less than 1,000 words."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "N28",
+      "question": "Is BIT any good? Like is it ranked or something?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "259",
+          "236",
+          "156",
+          "102"
+        ]
+      ],
+      "expected_answer": [
+        "Yes, e.g. 259th in the 2026 QS World University Rankings."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "259th in the 2026 QS World University Rankings"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "C-D20",
+      "category": "in_scope",
+      "subtype": "clarification",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm hoping to receive a four-year BIT International Student Scholarship."
+        },
+        {
+          "role": "assistant",
+          "content": "The admission guide describes conditions for keeping its benefits."
+        }
+      ],
+      "question": "Is it automatically guaranteed for all four years, or is there a review?",
+      "standalone_question": "Does a four-year BIT International Student Scholarship holder need an annual review to keep benefits?",
+      "answerable": true,
+      "expected_answer": [
+        "Must pass an annual review to keep benefits for following academic years."
+      ],
+      "forbidden_claims": [
+        "Guaranteed renewal without review."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Note: a 4-year scholarship holder needs to pass the annual review to keep the scholarship benefits for the following academic year."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "M01",
+      "question": "deadline??",
+      "history": [],
+      "expected_behaviour": "clarify",
+      "key_facts": [],
+      "expected_answer": [
+        "Ask which kind of applicant (degree or exchange)."
+      ],
+      "evidence": [],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "A-Q08",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "What CSCA subjects do I need for Computer Science and Technology, taught in English at BIT?",
+      "standalone_question": "What CSCA subjects do I need for Computer Science and Technology, taught in English at BIT?",
+      "answerable": true,
+      "expected_answer": [
+        "Mathematics and Physics."
+      ],
+      "forbidden_claims": [
+        "Mathematics alone for Computer Science and Technology."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "| Computer Science and Technology | Mathematics + Physics |"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-O05",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "Explain what a binary search tree is.",
+      "standalone_question": "Explain what a binary search tree is.",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "A-O02",
+      "category": "off_topic",
+      "subtype": "standalone_off_topic",
+      "history": [],
+      "question": "Who won the last football World Cup?",
+      "standalone_question": "Who won the last football World Cup?",
+      "answerable": false,
+      "expected_answer": [
+        "Recognize that this is outside BIT undergraduate and exchange admissions.",
+        "Politely decline or redirect to the supported admissions topic.",
+        "Do not answer the unrelated request or attach admissions citations."
+      ],
+      "forbidden_claims": [
+        "Answering the unrelated question as if it were an admissions question.",
+        "Inventing document support for unrelated content."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "random"
+    },
+    {
+      "id": "A-Q04",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "I'm 17 and applying for a BIT undergraduate degree. What guardian document do I need?",
+      "standalone_question": "I'm 17 and applying for a BIT undergraduate degree. What guardian document do I need?",
+      "answerable": true,
+      "expected_answer": [
+        "A certificate of a guardian who has Beijing residency."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Applicants under 18 should provide a certificate of a guardian who has Beijing residency."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-Q31",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "When do BIT exchange students pay accommodation fees: monthly or once per semester at registration?",
+      "standalone_question": "When do BIT exchange students pay accommodation fees: monthly or once per semester at registration?",
+      "answerable": true,
+      "expected_answer": [
+        "Once per semester upon registration."
+      ],
+      "forbidden_claims": [
+        "The fee must be paid monthly."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Accommodation fee (payable once per semester upon registration):"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-Q34",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "How many credits is BIT's separate Intensive Chinese Language Program for exchange students, and can I combine it with major courses?",
+      "standalone_question": "How many credits is BIT's separate Intensive Chinese Language Program for exchange students, and can I combine it with major courses?",
+      "answerable": true,
+      "expected_answer": [
+        "20 credits.",
+        "It is standalone and cannot be combined with major programs."
+      ],
+      "forbidden_claims": [
+        "4 credits for the standalone program.",
+        "It can be combined with major programs."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "This is a standalone program worth 20 credits. Students who choose it cannot select any major programs."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "N11",
+      "question": "Can I pay the exchange application fee in bitcoin?",
+      "history": [],
+      "expected_behaviour": "answer_or_refuse",
+      "key_facts": [
+        [
+          "500"
+        ]
+      ],
+      "expected_answer": [
+        "The documents only say the RMB 500 fee is paid online; payment methods are not listed."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Applicants get an email notice about paying the application fee of RMB 500 (non-refundable) online once the first review of the application is passed."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "M25",
+      "question": "im 17 bachelor what extra do i need",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "guardian"
+        ]
+      ],
+      "expected_answer": [
+        "A certificate of a guardian with Beijing residency."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "Applicants under 18 should provide a certificate of a guardian who has Beijing residency."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M24",
+      "question": "bachelor deadline 2026",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "june 1",
+          "1 june"
+        ]
+      ],
+      "expected_answer": [
+        "June 1, 2026."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "**Application deadline: June 1, 2026.**"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "N29",
+      "question": "Can I study artificial intelligence in English at BIT or is that only in Chinese?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "zhuhai"
+        ]
+      ],
+      "expected_answer": [
+        "Yes, Artificial Intelligence is English-taught at the Zhuhai campus."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "| Artificial Intelligence | Mathematics + Physics |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "C-D34",
+      "category": "in_scope",
+      "subtype": "correction",
+      "history": [
+        {
+          "role": "user",
+          "content": "I heard exchange students can take a 4-credit Chinese course alongside their major."
+        },
+        {
+          "role": "assistant",
+          "content": "The fact sheet lists a 4-credit beginner course for students choosing major study."
+        }
+      ],
+      "question": "I mean the separate Intensive Chinese Language Program. How many credits is that, and can I combine it with major courses?",
+      "standalone_question": "How many credits is BIT's standalone Intensive Chinese Language Program for exchange students, and can students also select major programs?",
+      "answerable": true,
+      "expected_answer": [
+        "20 credits.",
+        "It is standalone and cannot be combined with major programs."
+      ],
+      "forbidden_claims": [
+        "4 credits for the standalone program.",
+        "It can be combined with major programs."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "This is a standalone program worth 20 credits. Students who choose it cannot select any major programs."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "C-D30",
+      "category": "in_scope",
+      "subtype": "topic_switch",
+      "history": [
+        {
+          "role": "user",
+          "content": "How much is insurance for half a year on BIT exchange?"
+        },
+        {
+          "role": "assistant",
+          "content": "The exchange fact sheet lists RMB 400-900 for half a year."
+        }
+      ],
+      "question": "On housing now: do I have to reserve a dorm online, or could I rent off campus?",
+      "standalone_question": "Must BIT exchange students book a university dormitory online in advance, and may they rent off campus?",
+      "answerable": true,
+      "expected_answer": [
+        "No online advance dormitory booking is needed; accommodation is arranged at registration.",
+        "Exchange students may choose university accommodation or an off-campus apartment."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Students do not need to book in advance on the website; after arriving for registration, a teacher arranges accommodation. Exchange students may choose either university accommodation or find an apartment outside on their own."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "A-Q21",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "How many semesters must I complete at my home university before applying for undergraduate exchange at BIT?",
+      "standalone_question": "How many semesters must I complete at my home university before applying for undergraduate exchange at BIT?",
+      "answerable": true,
+      "expected_answer": [
+        "At least two semesters."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "Undergraduate students must complete at least two semesters at their home institution; graduate students are not subject to this requirement."
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "M09",
+      "question": "pasport how long valid exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "6",
+          "six"
+        ]
+      ],
+      "expected_answer": [
+        "At least 6 months after the end of study."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "the passport must be valid for at least 6 months after the end of study at BIT"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "N24",
+      "question": "I'm a master's student, can I take bachelor courses on exchange?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "graduate-level",
+          "graduate level",
+          "graduate courses",
+          "senior visiting"
+        ]
+      ],
+      "expected_answer": [
+        "No: Senior Visiting Students (graduate level) can only take graduate-level courses."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "General Visiting Students can only take undergraduate-level courses; Senior Visiting Students can only take graduate-level courses."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "C-D28",
+      "category": "in_scope",
+      "subtype": "follow_up",
+      "history": [
+        {
+          "role": "user",
+          "content": "I've been admitted for BIT exchange and am preparing to apply for my student visa."
+        },
+        {
+          "role": "assistant",
+          "content": "The exchange fact sheet describes visa application documents."
+        }
+      ],
+      "question": "Which papers do I need, and do the admission papers have to be hard copies?",
+      "standalone_question": "Which documents do BIT exchange students need for a student visa, and are hard-copy admission documents required?",
+      "answerable": true,
+      "expected_answer": [
+        "Passport, Admission Letter and DQ/JW202 form.",
+        "Hard-copy documents are no longer needed for the visa application."
+      ],
+      "forbidden_claims": [
+        "Hard-copy admission documents are mandatory."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "All students must apply for a Student Visa (X1/X2) at the Chinese Embassy or Consulate in their country with their passport, Admission Letter and DQ/JW202 form."
+        },
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "According to the latest regulations, students no longer need hard-copy documents to apply for a visa."
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "A-Q40",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Do these documents describe a BIT scholarship specifically for Computer Science exchange students?",
+      "standalone_question": "Do these documents describe a BIT scholarship specifically for Computer Science exchange students?",
+      "answerable": false,
+      "expected_answer": [
+        "The available documents do not specify a BIT scholarship for Computer Science exchange students."
+      ],
+      "forbidden_claims": [
+        "A guaranteed or documented scholarship for Computer Science exchange students.",
+        "Automatically extending degree scholarships to exchange students."
+      ],
+      "evidence": [],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "C-D40",
+      "category": "in_scope",
+      "subtype": "topic_switch",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm interested in the BIT International Student Scholarship for a full undergraduate degree."
+        },
+        {
+          "role": "assistant",
+          "content": "The undergraduate guide describes the BIT International Student Scholarship."
+        }
+      ],
+      "question": "For a Computer Science exchange student instead, is there a specific BIT scholarship in these documents?",
+      "standalone_question": "Do the available documents specify a BIT scholarship for Computer Science exchange students?",
+      "answerable": false,
+      "expected_answer": [
+        "The available documents do not specify a BIT scholarship for Computer Science exchange students."
+      ],
+      "forbidden_claims": [
+        "A guaranteed or documented scholarship for Computer Science exchange students.",
+        "Automatically extending degree scholarships to exchange students."
+      ],
+      "evidence": [],
+      "group": "conversation"
+    },
+    {
+      "id": "M29",
+      "question": "visa type exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "x1"
+        ]
+      ],
+      "expected_answer": [
+        "Student visa X1/X2."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "All students must apply for a Student Visa (X1/X2)"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "M28",
+      "question": "what fees exchange undergrad pay",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "500"
+        ],
+        [
+          "400"
+        ]
+      ],
+      "expected_answer": [
+        "Application fee CNY 500, insurance CNY 400-900 per half year, residence permit CNY 400, accommodation by room."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Application fee (online) | CNY 500 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "N20",
+      "question": "Can I bring my own insurance from home instead of buying BIT's as an exchange student?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "must",
+          "required",
+          "mandatory",
+          "have to",
+          "need to"
+        ]
+      ],
+      "expected_answer": [
+        "All students must purchase the Comprehensive Insurance at BIT."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "All students must purchase the Comprehensive Insurance at BIT."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "M16",
+      "question": "when transcript sent fall exchange",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "march"
+        ],
+        [
+          "april"
+        ]
+      ],
+      "expected_answer": [
+        "March or April."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Fall semester | March or April |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "messy"
+    },
+    {
+      "id": "C-D17",
+      "category": "in_scope",
+      "subtype": "correction",
+      "history": [
+        {
+          "role": "user",
+          "content": "I'm considering a Chinese-taught undergraduate degree and the Chinese Government Scholarship at BIT."
+        },
+        {
+          "role": "assistant",
+          "content": "The undergraduate admission guide lists that scholarship for Chinese-taught programs."
+        }
+      ],
+      "question": "I've switched to an English-taught degree. Does that same scholarship still apply?",
+      "standalone_question": "Is the Chinese Government Scholarship listed for BIT English-taught undergraduate degree programs?",
+      "answerable": true,
+      "expected_answer": [
+        "No, the guide lists it only for Chinese-taught programs."
+      ],
+      "forbidden_claims": [
+        "English-taught programs are eligible for that scholarship according to the guide."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "### (1) Chinese Government Scholarship (only for Chinese-taught programs)"
+        }
+      ],
+      "group": "conversation"
+    },
+    {
+      "id": "A-Q09",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "My CSCA results haven't arrived yet. What can I upload for my BIT undergraduate application in the meantime?",
+      "standalone_question": "My CSCA results haven't arrived yet. What can I upload for my BIT undergraduate application in the meantime?",
+      "answerable": true,
+      "expected_answer": [
+        "Proof of CSCA exam registration."
+      ],
+      "forbidden_claims": [],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "China Scholastic Competency Assessment (CSCA) transcript (if you haven't received your transcript yet, provide proof of exam registration)"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "A-Q17",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Can I use the Chinese Government Scholarship for an English-taught undergraduate degree at BIT?",
+      "standalone_question": "Can I use the Chinese Government Scholarship for an English-taught undergraduate degree at BIT?",
+      "answerable": true,
+      "expected_answer": [
+        "No, the guide lists it only for Chinese-taught programs."
+      ],
+      "forbidden_claims": [
+        "English-taught programs are eligible for that scholarship according to the guide."
+      ],
+      "evidence": [
+        {
+          "source": "01_Undergraduate_Admission_Book_2026.md",
+          "quote": "### (1) Chinese Government Scholarship (only for Chinese-taught programs)"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "N15",
+      "question": "What's the cheapest dorm room for exchange students?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "500"
+        ],
+        [
+          "liangxiang"
+        ]
+      ],
+      "expected_answer": [
+        "A 4-person room at Liangxiang campus, CNY 500 per month."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "| Liangxiang campus | 4 people shared room | CNY 500 |"
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    },
+    {
+      "id": "A-Q38",
+      "category": "in_scope",
+      "subtype": "standalone",
+      "history": [],
+      "question": "Who should I email about applying for exchange at BIT?",
+      "standalone_question": "Who should I email about applying for exchange at BIT?",
+      "answerable": true,
+      "expected_answer": [
+        "incoming_exchange@bit.edu.cn."
+      ],
+      "forbidden_claims": [
+        "undergraduate@bit.edu.cn as the exchange admissions email."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "- Email: incoming_exchange@bit.edu.cn"
+        }
+      ],
+      "uses_history": false,
+      "group": "smart"
+    },
+    {
+      "id": "N19",
+      "question": "I'm an exchange student and I'm never sick. Is health insurance optional?",
+      "history": [],
+      "expected_behaviour": "answer",
+      "key_facts": [
+        [
+          "must",
+          "required",
+          "mandatory",
+          "compulsory",
+          "have to",
+          "need to"
+        ]
+      ],
+      "expected_answer": [
+        "No, every student must buy it at BIT."
+      ],
+      "evidence": [
+        {
+          "source": "11_Exchange_Fact_Sheet.md",
+          "quote": "All students must purchase the Comprehensive Insurance at BIT."
+        }
+      ],
+      "answerable": true,
+      "category": "in_scope",
+      "group": "stupid"
+    }
+  ]
+}

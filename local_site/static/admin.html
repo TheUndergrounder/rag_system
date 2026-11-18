@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Admin console · BIT Admissions Assistant</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+/* Layout: green band, section list (left), working area (right). */
+html, body { min-height: 100%; }
+.shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: calc(100vh - 58px); background: linear-gradient(to right, var(--surface) 229px, var(--line) 229px, var(--line) 230px, transparent 230px); }
+.nav { background: var(--surface); border-right: 1px solid var(--line); padding: 16px 10px; display: grid; gap: 2px; align-content: start; position: sticky; top: 0; height: calc(100vh - 58px); overflow-y: auto; }
+.nav .group { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 14px 10px 6px; }
+.nav button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; color: var(--ink); }
+.nav button:hover { background: var(--surface-2); }
+.nav button[aria-current="true"] { background: var(--green-soft); color: var(--green); font-weight: 650; }
+.badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--gold); color: #fff; font: 700 11px var(--mono); display: inline-grid; place-items: center; }
+.work { padding: 22px max(16px, env(safe-area-inset-right, 0px)) 40px 24px; min-width: 0; }
+.work h1 { font-size: 21px; margin: 0 0 4px; }
+.work .lead { color: var(--muted); margin: 0 0 18px; max-width: 75ch; }
+.grid { display: grid; gap: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kpi { padding: 13px 14px; }
+.kpi span { color: var(--muted); font-size: 12px; }
+.kpi b { display: block; font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kpi small { color: var(--muted); font-size: 11.5px; }
+.kpi.alert b { color: var(--gold); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.panel { padding: 16px 18px; min-width: 0; align-content: start; }
+.panel h2 { font-size: 14px; margin: 0 0 12px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font-size: 10px; font-family: var(--font); }
+.daychart { max-height: 240px; }
+.chart:not(.daychart) { max-width: 520px; }
+.daychart text { font-size: 13px; }
+.chart .strong { fill: var(--ink); font-weight: 600; }
+.bars { display: grid; gap: 8px; }
+.barrow { display: grid; grid-template-columns: minmax(90px, 160px) 1fr 54px; gap: 10px; align-items: center; font-size: 12.5px; }
+.barrow > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { height: 9px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.track span { display: block; height: 100%; border-radius: 99px; background: var(--green); }
+.barrow .v { text-align: right; font: 12px var(--mono); color: var(--muted); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.t th, table.t td { padding: 8px 11px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { color: var(--muted); font-weight: 600; background: var(--surface-2); font-size: 12px; white-space: nowrap; }
+table.t tr:last-child td { border-bottom: 0; }
+table.t td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.t tr.click { cursor: pointer; }
+table.t tr.click:hover td { background: var(--surface-2); }
+.q { max-width: 420px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 14px; }
+.filters .field { min-width: 140px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 5px 12px; font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--green-ink); }
+.esc { padding: 16px 18px; display: grid; gap: 10px; }
+.esc .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.esc .question { font-size: 15px; font-weight: 650; }
+.esc details summary { cursor: pointer; color: var(--green); font-size: 12.5px; }
+.esc .md { font-size: 13px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; margin-top: 6px; }
+.esc .edit { display: grid; grid-template-columns: 170px 1fr 1fr; gap: 10px; align-items: start; }
+.esc .edit textarea { min-height: 70px; resize: vertical; }
+.esc .acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.cmp .card { padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.cmp .head { display: flex; align-items: center; gap: 8px; }
+.cmp .head b { font-size: 15px; }
+.cmp .dot { width: 11px; height: 11px; border-radius: 50%; }
+.cmp .desc { color: var(--muted); font-size: 12.5px; margin: 0; }
+.cmp .md { font-size: 13.5px; }
+.cmp .src { font-size: 12px; color: var(--muted); }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--green-soft); border-top-color: var(--green); animation: spin .9s linear infinite; display: inline-block; vertical-align: -4px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--green); transition: width .3s; }
+.ok-x { font-weight: 700; }
+.ok-x.y { color: var(--ok); } .ok-x.n { color: var(--bad); } .ok-x.na { color: var(--muted); font-weight: 400; }
+.timebar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--line); }
+.timebar span { height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.legend b { color: var(--ink); font-weight: 600; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 13px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.warnbox { background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); border-radius: 10px; padding: 10px 14px; font-size: 13px; }
+.passage { font-size: 12.5px; color: var(--muted); white-space: pre-wrap; max-height: 9em; overflow: auto; margin-top: 4px; }
+.teach { border: 1px dashed color-mix(in srgb, var(--green) 45%, var(--line)); border-radius: 10px; padding: 10px 12px; display: grid; gap: 10px; background: var(--green-soft); }
+.teach > label { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 13px; }
+.teach .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.teach textarea { min-height: 64px; resize: vertical; }
+.feat { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.feat label { display: flex; gap: 6px; align-items: center; }
+.flags { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.flag { font: 600 11px var(--font); padding: 1px 7px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.flag.good { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.flag.warn { background: var(--gold-soft); color: var(--gold); border-color: transparent; }
+.stmt { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.stmt:last-child { border-bottom: 0; }
+.stmt .m { font-weight: 700; }
+.stmt.supported .m { color: var(--ok); } .stmt.weak .m { color: var(--gold); } .stmt.unsupported .m { color: var(--bad); }
+.stmt.unsupported .tx { text-decoration: line-through; color: var(--muted); }
+.ka { padding: 14px 16px; display: grid; gap: 8px; }
+.ka .qq { font-weight: 650; }
+.ka .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
+.jobhead { display: grid; gap: 10px; padding: 16px 18px; }
+.jobhead .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.jobhead h1 { margin: 0; font-size: 19px; }
+.jobhead .meta { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.jobhead .ctl { display: flex; gap: 6px; flex-wrap: wrap; }
+.matrix td.cell { text-align: center; font-variant-numeric: tabular-nums; font-weight: 650; }
+.matrix td.cell small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+.choice { display: grid; gap: 6px; }
+.choice label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.choice label small { display: block; color: var(--muted); font-size: 12px; }
+.estimate { background: var(--green-soft); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; }
+.bigacc { font-size: 30px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.mcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.mcard { padding: 14px 16px; display: grid; gap: 8px; }
+.mcard .t { display: flex; gap: 7px; align-items: center; font-weight: 650; }
+.mcard dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin: 0; font-size: 12.5px; }
+.mcard dt { color: var(--muted); } .mcard dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+@media print { .nav, .band, .jobhead .ctl, .filters, #jBack { display: none !important; } .shell { display: block; background: none; } .work { padding: 0; } }
+@media (max-width: 1000px) { .teach .fields { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .two { grid-template-columns: 1fr; } .esc .edit { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; background: none; }
+  .nav { position: static; height: auto; display: flex; overflow-x: auto; padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .nav .group { display: none; }
+  .nav button { white-space: nowrap; }
+  .work { padding: 16px; }
+  .daychart text { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="band-inner">
+    <a class="brand" href="/admin">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5c2.4-1 4.8-1 7.2.4V19c-2.4-1.3-4.8-1.4-7.2-.4z"/><path d="M11.2 6.9c2.2-1.3 4.4-1.4 6.6-.4"/><circle cx="16.6" cy="13.4" r="2.9"/><path d="m18.8 15.6 2 2"/></svg></span>
+      <span><b>Admin console</b><small>BIT Admissions Assistant</small></span>
+    </a>
+    <div class="band-actions">
+      <button class="ghost icon" id="themeBtn" type="button" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button>
+      <a class="ghost" href="/" aria-label="Open the assistant"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg><span class="txt">Open the assistant</span></a>
+      <span id="account"></span>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="nav" id="nav" aria-label="Admin sections">
+    <div class="group">Monitor</div>
+    <button data-sec="overview">Overview</button>
+    <button data-sec="inbox">Needs a human <span class="badge" id="inboxBadge" hidden></span></button>
+    <button data-sec="log">Question log</button>
+    <button data-sec="knowledge">Staff answers</button>
+    <div class="group">Test and analyse</div>
+    <button data-sec="tests">Accuracy tests</button>
+    <button data-sec="compare">Compare methods</button>
+    <button data-sec="inspect">Retrieval inspector</button>
+    <button data-sec="history">Test history <span class="badge" id="jobBadge" hidden></span></button>
+    <button data-sec="eval">Offline evaluation</button>
+    <div class="group">Manage</div>
+    <button data-sec="docs">Documents</button>
+    <button data-sec="users">Users</button>
+    <button data-sec="system">System</button>
+  </nav>
+  <main class="work" id="work"></main>
+</div>
+<div id="modalRoot"></div>
+
+<script src="/static/common.js"></script>
+<script>
+(() => {
+  "use strict";
+  const { esc, renderMarkdown, api, toast, initTheme, fmtMs, fmtDate, docTitle, color, MODES, modeInfo, scoreChart, timeBar } = window.RAG;
+  const $ = (id) => document.getElementById(id);
+  const work = $("work");
+  initTheme($("themeBtn"));
+  api("/api/me").then((me) => window.RAG.accountMenu($("account"), me.user, { here: "admin", onSignOut: () => { location.href = "/login"; } })).catch(() => {});
+  let settings = null;
+  const pct = (v) => v == null ? "–" : Math.round(v * 100) + "%";
+  const modeName = (id) => modeInfo(id).name;
+  const modeDot = (id) => `<span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${color("--mode-" + id) || "var(--muted)"}"></span>`;
+
+  function outcomePill(r) {
+    if (r.error) return '<span class="pill bad">Error</span>';
+    if (r.refused) return '<span class="pill warn">Not in documents</span>';
+    if (r.handoff) return '<span class="pill info">Asked for a person</span>';
+    if (r.intent === "GENERAL") return '<span class="pill">Off-topic</span>';
+    if (r.intent === "SMALLTALK") return '<span class="pill">Small talk</span>';
+    if (r.clarify || (r.flags && r.flags.clarify)) return '<span class="pill info">Asked back</span>';
+    return '<span class="pill ok">Answered</span>';
+  }
+  const FEATURES = [
+    ["hybrid_search", "Keyword + meaning search"], ["staff_answers", "Staff answers"],
+    ["clarify", "Ask back / applicant profile"], ["conflict_check", "Outdated & conflicting documents"],
+    ["fact_check", "Fact check"], ["topic_routing", "Topic routing + official tables"], ["answer_cache", "Answer cache"],
+  ];
+  function featureBoxes(id, off = [], only = null) {
+    return `<div class="feat" id="${id}">${FEATURES.filter(([k]) => !only || only.includes(k)).map(([k, l]) => `<label><input type="checkbox" value="${k}" ${off.includes(k) ? "" : "checked"}> ${l}</label>`).join("")}</div>`;
+  }
+  function readFeatures(id) {
+    const out = {};
+    document.querySelectorAll(`#${id} input`).forEach((c) => { out[c.value] = c.checked; });
+    return out;
+  }
+  function flagsHtml(f) {
+    if (!f) return "";
+    const out = [];
+    if (f.cached) out.push('<span class="flag good" title="Served from the answer cache">⚡ instant</span>');
+    if (f.clarify) out.push('<span class="flag" title="Asked a clarifying question">? asked back</span>');
+    if (f.staff) out.push('<span class="flag good" title="Used a verified staff answer">staff answer</span>');
+    if (f.conflict) out.push('<span class="flag warn" title="Documents disagree or an archived guide was used">⚠ documents</span>');
+    if (f.checked) out.push(`<span class="flag ${f.removed ? "warn" : "good"}" title="Statements found in the sources">✓ ${f.supported}/${f.checked}${f.removed ? ` · ${f.removed} removed` : ""}</span>`);
+    return `<span class="flags">${out.join("")}</span>`;
+  }
+  function factCheckHtml(fc) {
+    if (!fc || !fc.checked) return "";
+    const why = { supported: "found", weak: "weak support", unsupported: "number not in sources" };
+    return `<div><p class="label">Fact check · ${fc.supported} supported, ${fc.weak} weak, ${fc.unsupported} without support${fc.removed ? " (removed)" : ""}</p>
+      ${fc.statements.map((st) => `<div class="stmt ${st.status}"><span class="m">${st.status === "supported" ? "✓" : st.status === "weak" ? "~" : "✕"}</span><span class="tx">${esc(st.text)}</span><span class="muted mono" style="font-size:11.5px">${st.score != null ? st.score.toFixed(2) : ""} ${why[st.status]}${st.missing && st.missing.length ? ": " + esc(st.missing.join(", ")) : ""}</span></div>`).join("")}</div>`;
+  }
+  function conflictsHtml(list, outdated) {
+    let html = "";
+    if ((list || []).length) html += `<div class="warnbox"><b>Documents disagree:</b>${list.map((c) => `<div>${esc(c.topic)}: ${c.values.map((v) => `${esc(v.value)} in ${esc(v.staff ? "a staff answer" : docTitle(v.source))}${v.legacy ? " (archived)" : ""}`).join(" · ")} → used ${esc(c.preferred === "BIT admissions office" ? "the staff answer" : docTitle(c.preferred))}</div>`).join("")}</div>`;
+    if ((outdated || []).length) html += `<div class="warnbox"><b>Archived guide used:</b> ${outdated.map((o) => esc(docTitle(o))).join(", ")}</div>`;
+    return html;
+  }
+  const ratingIcon = (v) => v === 1 ? '<span title="Helpful" style="color:var(--ok)">▲</span>' : v === -1 ? '<span title="Not helpful" style="color:var(--bad)">▼</span>' : "";
+
+  function modal(html, setup, wide = true) {
+    const root = document.createElement("div");
+    root.className = "modal-back";
+    root.innerHTML = `<div class="modal ${wide ? "wide" : ""}" role="dialog" aria-modal="true">${html}</div>`;
+    const close = () => root.remove();
+    root.addEventListener("click", (e) => { if (e.target === root || e.target.closest("[data-close]")) close(); });
+    $("modalRoot").appendChild(root);
+    if (setup) setup(root, close);
+  }
+  function confirmModal(title, text, label, onYes) {
+    modal(`<header><h2>${esc(title)}</h2></header><div class="body"><p class="muted" style="margin:0">${esc(text)}</p><div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" data-yes>${esc(label)}</button></div></div>`,
+      (root, close) => { root.querySelector("[data-yes]").onclick = () => { close(); onYes(); }; }, false);
+  }
+
+  /* ================= Overview ================= */
+  async function overview() {
+    work.innerHTML = `<h1>Overview</h1><p class="lead">How applicants use the assistant. Tests from this console are not counted.</p><div class="empty">Loading…</div>`;
+    const o = await api("/api/admin/overview");
+    const days = o.per_day;
+    const max = Math.max(1, ...days.map((d) => d.questions));
+    const w = 1000, h = 200, left = 30, base = 160, bw = (w - left - 6) / days.length;
+    const y = (v) => base - (v / max) * 140;
+    const bars = days.map((d, i) => {
+      const x = left + i * bw + 6, ans = d.questions - d.refused, bwid = Math.max(4, bw - 12);
+      return `${ans ? `<rect x="${x}" y="${y(ans)}" width="${bwid}" height="${base - y(ans)}" fill="var(--green)"><title>${d.day}: ${ans} answered</title></rect>` : ""}
+        ${d.refused ? `<rect x="${x}" y="${y(d.questions)}" width="${bwid}" height="${y(ans) - y(d.questions)}" fill="var(--gold)"><title>${d.day}: ${d.refused} not in the documents</title></rect>` : ""}
+        ${i % 2 === (days.length - 1) % 2 ? `<text x="${x + bwid / 2}" y="${base + 18}" text-anchor="middle">${d.day.slice(5).replace("-", ".")}</text>` : ""}`;
+    }).join("");
+    const grid = [...new Set([0, Math.round(max / 2), max])].map((v) => `<line x1="${left}" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+    const modes = Object.entries(o.modes);
+    const docsMax = Math.max(1, ...o.documents.map((d) => d.citations));
+    const intents = Object.entries(o.intents);
+    const intentLabel = { ADMISSION: "Admissions questions", GENERAL: "Off-topic", SMALLTALK: "Small talk", unknown: "Errors / unknown" };
+    work.innerHTML = `<h1>Overview</h1><p class="lead">How applicants use the assistant. Tests from this console are not counted.</p>
+      <div class="grid">
+        <div class="kpis">
+          <div class="card kpi"><span>Questions</span><b>${o.questions}</b><small>${o.questions_today} today</small></div>
+          <div class="card kpi"><span>Not in documents</span><b>${pct(o.refusal_rate)}</b><small>of admissions questions</small></div>
+          <div class="card kpi ${o.open_escalations ? "alert" : ""}"><span>Needs a human</span><b>${o.open_escalations}</b><small>open items</small></div>
+          <div class="card kpi"><span>Median answer time</span><b>${fmtMs(o.median_ms)}</b><small>90% under ${fmtMs(o.p90_ms)}</small></div>
+          <div class="card kpi"><span>Feedback</span><b>${o.helpful} <span style="color:var(--ok);font-size:15px">▲</span> ${o.unhelpful} <span style="color:var(--bad);font-size:15px">▼</span></b><small>helpful / not helpful</small></div>
+          <div class="card kpi"><span>People</span><b>${o.registered_users}</b><small>accounts · ${o.active_guests} active guests</small></div>
+        </div>
+        <div class="card panel"><h2>Questions per day (last 14 days)</h2>
+          <svg class="chart daychart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Questions per day">${grid}${bars}</svg>
+          <div class="legend"><span><i style="background:var(--green)"></i>Answered</span><span><i style="background:var(--gold)"></i>Not in the documents</span></div></div>
+        <div class="two">
+          <div class="card panel"><h2>Answer methods</h2>${modes.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Method</th><th>Questions</th><th>Not found</th><th>Median time</th><th>▲ / ▼</th></tr></thead><tbody>
+            ${modes.map(([m, v]) => `<tr><td>${modeDot(m)} ${esc(modeName(m))}</td><td class="n">${v.questions}</td><td class="n">${pct(v.refused / v.questions)}</td><td class="n">${fmtMs(v.median_ms)}</td><td class="n">${v.up} / ${v.down}</td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">No questions yet.</div>'}</div>
+          <div class="card panel"><h2>Most cited documents</h2>${o.documents.length ? `<div class="bars">${o.documents.map((d) => `<div class="barrow"><span title="${esc(d.source)}">${esc(docTitle(d.source))}</span><span class="track"><span style="width:${(d.citations / docsMax) * 100}%"></span></span><span class="v">${d.citations}</span></div>`).join("")}</div>` : '<div class="empty">No sources cited yet.</div>'}</div>
+        </div>
+        ${improvementsPanel(o.improvements, o.questions)}
+        <div class="two">
+          <div class="card panel"><h2>Kinds of messages</h2>${intents.length ? `<div class="bars">${intents.map(([k, v]) => `<div class="barrow"><span>${esc(intentLabel[k] || k)}</span><span class="track"><span style="width:${(v / o.questions) * 100}%;background:${k === "ADMISSION" ? "var(--green)" : k === "GENERAL" ? "var(--info)" : "var(--muted)"}"></span></span><span class="v">${v}</span></div>`).join("")}</div>` : '<div class="empty">No questions yet.</div>'}</div>
+          <div class="card panel"><h2>Guest privacy rule</h2><p style="margin:0" class="muted">Guest conversations are deleted ${o.policy.guest_closed_minutes} minutes after the page was closed, or after ${o.policy.guest_idle_hours} hours without a question. The question log keeps the questions without any name, so these statistics stay complete. ${o.errors ? `<br><br><b style="color:var(--bad)">${o.errors} answers failed with a system error.</b>` : ""}</p></div>
+        </div>
+      </div>`;
+  }
+
+  function improvementsPanel(im, total) {
+    if (!im) return "";
+    const supportedShare = im.checked ? (im.supported + im.weak) / im.checked : null;
+    const speedup = im.median_cached_ms && im.median_fresh_ms ? Math.round(im.median_fresh_ms / Math.max(im.median_cached_ms, 1)) : null;
+    return `<div class="card panel"><h2>Improvements at work</h2><div class="kpis">
+      <div class="card kpi"><span>Statements fact-checked</span><b>${im.checked}</b><small>${supportedShare != null ? pct(supportedShare) + " found in the sources" : "none yet"}</small></div>
+      <div class="card kpi ${im.removed ? "alert" : ""}"><span>Unsupported statements</span><b>${im.removed}</b><small>removed before the applicant saw them</small></div>
+      <div class="card kpi"><span>Asked back</span><b>${im.clarify}</b><small>clarifying questions instead of guesses</small></div>
+      <div class="card kpi"><span>Instant answers</span><b>${im.cached}</b><small>${speedup ? `about ${speedup}× faster (${fmtMs(im.median_cached_ms)} vs ${fmtMs(im.median_fresh_ms)})` : "repeated questions"}</small></div>
+      <div class="card kpi"><span>Staff answers used</span><b>${im.staff}</b><small>learned from the study department</small></div>
+      <div class="card kpi"><span>Document problems spotted</span><b>${im.conflicts + im.outdated}</b><small>${im.conflicts} contradictions · ${im.outdated} archived</small></div>
+    </div></div>`;
+  }
+
+  /* ================= Needs a human ================= */
+  let inboxFilter = "active";
+  async function inbox() {
+    const data = await api("/api/admin/escalations");
+    updateBadge(data.items);
+    const filters = { active: "Open", all: "All", resolved: "Resolved", dismissed: "Dismissed" };
+    const items = data.items.filter((i) => inboxFilter === "all" ? true : inboxFilter === "active" ? ["open", "in_progress"].includes(i.status) : i.status === inboxFilter);
+    const statusPill = { open: '<span class="pill warn">Open</span>', in_progress: '<span class="pill info">In progress</span>', resolved: '<span class="pill ok">Resolved</span>', dismissed: '<span class="pill">Dismissed</span>' };
+    work.innerHTML = `<h1>Needs a human</h1>
+      <p class="lead">Questions the assistant could not answer from the documents, questions where the applicant asked for a person, and answers marked as not helpful. Reply here and the applicant sees it in their conversation (signed-in users always; guests only while their conversation still exists).</p>
+      <div class="chips">${Object.entries(filters).map(([k, v]) => `<button class="chip" aria-pressed="${k === inboxFilter}" data-f="${k}">${v}</button>`).join("")}</div>
+      <div class="grid" id="escList">${items.length ? items.map((i) => `
+        <div class="card esc" data-id="${i.id}">
+          <div class="top">${statusPill[i.status]}<span class="pill">${esc(i.reason_label)}</span><span class="pill">${i.asker === "user" ? "Signed-in user" : "Guest"}</span>${i.mode ? `<span class="pill">${modeDot(i.mode)} ${esc(modeName(i.mode))}</span>` : ""}${i.max_score != null ? `<span class="pill num">best score ${i.max_score.toFixed(2)}</span>` : ""}<span class="muted" style="font-size:12px;margin-left:auto">${fmtDate(i.created_at)}</span></div>
+          <div class="question">${esc(i.question)}</div>
+          ${i.answer ? `<details><summary>What the assistant answered</summary><div class="md">${renderMarkdown(i.answer)}</div></details>` : ""}
+          ${i.reply ? `<div class="warnbox"><b>Reply sent:</b> ${esc(i.reply)}</div>` : ""}
+          <div class="edit">
+            <div class="field"><label>Status</label><select class="input" data-status>${["open", "in_progress", "resolved", "dismissed"].map((s) => `<option value="${s}" ${s === i.status ? "selected" : ""}>${s.replace("_", " ")}</option>`).join("")}</select></div>
+            <div class="field"><label>Internal note</label><textarea class="input" data-note placeholder="Only admins see this">${esc(i.note || "")}</textarea></div>
+            <div class="field"><label>Reply to the applicant</label><textarea class="input" data-reply ${i.conversation_open ? "" : "disabled"} placeholder="${i.conversation_open ? "Appears in their conversation" : "The conversation was deleted, so a reply cannot be delivered"}"></textarea></div>
+          </div>
+          ${i.staff_answer_id ? `<div class="warnbox" style="background:var(--green-soft);border-color:transparent"><b style="color:var(--green)">✓ Taught to the assistant</b> as staff answer #${i.staff_answer_id}. It will use this answer for similar questions.</div>` : `
+          <div class="teach">
+            <label><input type="checkbox" data-teach> Teach the assistant: save this as a verified answer it can use for the next applicants</label>
+            <div class="fields" data-teach-fields hidden>
+              <div class="field"><label>Question (as applicants would ask it)</label><textarea class="input" data-tq>${esc(i.question)}</textarea></div>
+              <div class="field"><label>Verified answer</label><textarea class="input" data-ta placeholder="Filled from your reply; write it so it makes sense on its own"></textarea></div>
+            </div>
+          </div>`}
+          <div class="acts">${i.conversation_open ? `<button class="btn small" data-conv="${esc(i.conversation_id)}">View conversation</button>` : ""}<button class="btn small primary" data-save>Save</button></div>
+        </div>`).join("") : `<div class="empty">Nothing here. ${inboxFilter === "active" ? "All questions are handled." : ""}</div>`}</div>`;
+    work.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { inboxFilter = b.dataset.f; inbox(); });
+    work.querySelectorAll(".esc").forEach((card) => {
+      const teach = card.querySelector("[data-teach]");
+      if (teach) teach.onchange = () => {
+        card.querySelector("[data-teach-fields]").hidden = !teach.checked;
+        const ta = card.querySelector("[data-ta]");
+        if (teach.checked && !ta.value.trim()) ta.value = card.querySelector("[data-reply]").value.trim();
+      };
+      card.querySelector("[data-save]").onclick = async () => {
+        const body = { status: card.querySelector("[data-status]").value, note: card.querySelector("[data-note]").value };
+        const reply = card.querySelector("[data-reply]").value.trim();
+        if (reply) body.reply = reply;
+        if (teach && teach.checked) {
+          const tq = card.querySelector("[data-tq]").value.trim(), ta = card.querySelector("[data-ta]").value.trim() || reply;
+          if (!tq || !ta) return toast("Write the question and the verified answer to teach the assistant.");
+          body.teach = { question: tq, answer: ta };
+          if (body.status === "open") body.status = "resolved";
+        }
+        try {
+          const res = await api(`/api/admin/escalations/${card.dataset.id}`, { method: "PATCH", json: body });
+          const parts = [];
+          if (reply) parts.push(res.delivered ? "Reply delivered" : "The reply could not be delivered");
+          if (res.staff_answer) parts.push("the assistant learned the answer");
+          toast(parts.length ? parts.join(", ") + "." : "Saved.");
+          inbox();
+        } catch (err) { toast(err.message); }
+      };
+      const conv = card.querySelector("[data-conv]");
+      if (conv) conv.onclick = async () => {
+        const data = await api(`/api/admin/conversations/${conv.dataset.conv}`);
+        modal(`<header><h2>Conversation</h2><button class="icon-x" data-close>×</button></header><div class="body">${data.messages.map((m) => `<div><p class="label" style="margin-bottom:4px">${m.role === "user" ? "Applicant" : m.role === "staff" ? "Admissions team" : "Assistant"} · ${fmtDate(m.created_at)}</p><div class="md">${m.role === "user" ? esc(m.content) : renderMarkdown(m.content)}</div></div>`).join('<hr style="border:0;border-top:1px solid var(--line);margin:0">')}</div>`);
+      };
+    });
+  }
+  function updateBadge(items) {
+    const n = items.filter((i) => ["open", "in_progress"].includes(i.status)).length;
+    $("inboxBadge").hidden = !n; $("inboxBadge").textContent = n;
+  }
+
+  /* ================= Question log ================= */
+  const logState = { search: "", outcome: "", mode: "", intent: "", channel: "chat", offset: 0 };
+  async function log() {
+    const p = new URLSearchParams({ ...logState, limit: 50 });
+    const data = await api("/api/admin/queries?" + p);
+    work.innerHTML = `<h1>Question log</h1><p class="lead">Every question and answer, newest first. Click a row to see the sources, scores and timing of that answer.</p>
+      <div class="filters">
+        <div class="field" style="flex:1;min-width:200px"><label for="fSearch">Search</label><input class="input" id="fSearch" value="${esc(logState.search)}" placeholder="Words in the question or answer"></div>
+        <div class="field"><label for="fOutcome">Outcome</label><select class="input" id="fOutcome">${[["", "All"], ["refused", "Not in documents"], ["handoff", "Asked for a person"], ["unhelpful", "Marked not helpful"], ["helpful", "Marked helpful"], ["error", "Errors"], ["clarify", "Asked back"], ["cached", "Instant (cache)"], ["fact_removed", "Statements removed"], ["conflict", "Document problems"], ["staff", "Used a staff answer"]].map(([v, l]) => `<option value="${v}" ${v === logState.outcome ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="field"><label for="fMode">Method</label><select class="input" id="fMode"><option value="">All</option>${MODES.map((m) => `<option value="${m.id}" ${m.id === logState.mode ? "selected" : ""}>${m.name}</option>`).join("")}</select></div>
+        <div class="field"><label for="fChannel">Source</label><select class="input" id="fChannel"><option value="chat" ${logState.channel === "chat" ? "selected" : ""}>Applicants</option><option value="admin" ${logState.channel === "admin" ? "selected" : ""}>Admin tests</option><option value="" ${logState.channel === "" ? "selected" : ""}>Both</option></select></div>
+        <a class="btn" href="/api/admin/export.csv" download>Export CSV</a>
+      </div>
+      ${data.rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Time</th><th>Question</th><th>Outcome</th><th>Checks</th><th>Method</th><th>Best score</th><th>Time</th><th></th></tr></thead><tbody>
+        ${data.rows.map((r) => `<tr class="click" data-id="${r.id}"><td class="n">${fmtDate(r.created_at)}</td><td><div class="q">${esc(r.question)}</div></td><td>${outcomePill(r)}</td><td>${flagsHtml(r.flags)}</td><td>${r.mode ? modeDot(r.mode) + " " + esc(modeName(r.mode)) : "–"}</td><td class="n">${r.max_score != null ? r.max_score.toFixed(2) : "–"}</td><td class="n">${fmtMs(r.total_ms)}</td><td>${ratingIcon(r.rating)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span class="muted">${data.total} questions · showing ${logState.offset + 1}–${Math.min(data.total, logState.offset + 50)}</span><span style="display:flex;gap:6px"><button class="btn small" id="prev" ${logState.offset ? "" : "disabled"}>Newer</button><button class="btn small" id="next" ${logState.offset + 50 < data.total ? "" : "disabled"}>Older</button></span></div>` : '<div class="empty">No questions match.</div>'}`;
+    let t;
+    $("fSearch").oninput = (e) => { clearTimeout(t); t = setTimeout(() => { logState.search = e.target.value; logState.offset = 0; log().then(() => { $("fSearch").focus(); $("fSearch").setSelectionRange(99, 99); }); }, 350); };
+    $("fOutcome").onchange = (e) => { logState.outcome = e.target.value; logState.offset = 0; log(); };
+    $("fMode").onchange = (e) => { logState.mode = e.target.value; logState.offset = 0; log(); };
+    $("fChannel").onchange = (e) => { logState.channel = e.target.value; logState.offset = 0; log(); };
+    if ($("prev")) { $("prev").onclick = () => { logState.offset -= 50; log(); }; $("next").onclick = () => { logState.offset += 50; log(); }; }
+    work.querySelectorAll("tr[data-id]").forEach((tr) => tr.onclick = () => queryDetail(+tr.dataset.id));
+  }
+
+  async function queryDetail(id) {
+    const q = await api(`/api/admin/queries/${id}`);
+    const tr = q.trace || {};
+    const thr = settings && settings.relevance_threshold;
+    modal(`<header><h2>Question #${q.id}</h2><button class="icon-x" data-close>×</button></header>
+      <div class="body">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${outcomePill(q)}${q.mode ? `<span class="pill">${modeDot(q.mode)} ${esc(modeName(q.mode))}</span>` : ""}<span class="pill">${q.asker === "user" ? "Signed-in user" : q.asker === "admin" ? "Admin test" : "Guest"}</span><span class="pill">${fmtDate(q.created_at)}</span>${q.rating ? `<span class="pill ${q.rating === 1 ? "ok" : "bad"}">${q.rating === 1 ? "Helpful" : "Not helpful"}</span>` : ""}</div>
+        <div><p class="label">Question</p><div>${esc(q.question)}</div>${q.search_question && q.search_question !== q.question ? `<p class="muted" style="font-size:12.5px;margin:6px 0 0">Completed from the conversation: “${esc(q.search_question)}”</p>` : ""}</div>
+        ${q.comment ? `<div class="warnbox"><b>Applicant's comment:</b> ${esc(q.comment)}</div>` : ""}
+        ${q.answered_question ? `<p class="muted" style="font-size:12.5px;margin:0">Reply to a clarifying question; answered the original question “${esc(q.answered_question)}”.</p>` : ""}
+        ${(q.profile || []).length ? `<div class="flags"><span class="muted" style="font-size:12px">Applicant profile:</span>${q.profile.map((p) => `<span class="flag good">${esc(p.label)}</span>`).join("")}</div>` : ""}
+        ${q.cached ? `<div class="warnbox" style="background:var(--green-soft);border-color:transparent">⚡ <b>Instant answer</b> from the cache (${esc(q.cached.match || "")}, stored ${Math.round((q.cached.age_s || 0) / 60)} min earlier).</div>` : ""}
+        ${conflictsHtml(q.conflicts, q.outdated)}
+        <div><p class="label">Answer</p><div class="md">${renderMarkdown(q.answer || "")}</div></div>
+        ${factCheckHtml(q.fact_check)}
+        ${(q.sources || []).length ? `<div><p class="label">Sources used</p>${q.sources.map((s, k) => `<div style="font-size:13px">[${k + 1}] <b>${esc(docTitle(s.source))}</b> · ${esc(s.heading || "")} ${s.score != null ? `<span class="mono muted">(${s.score.toFixed(2)})</span>` : ""}</div>`).join("")}</div>` : ""}
+        ${q.timings && Object.keys(q.timings).length ? `<div><p class="label">Time per step · total ${fmtMs(q.timings.total_ms)}</p>${timeBar(q.timings)}</div>` : ""}
+        ${(tr.ranked || []).length ? `<div><p class="label">Relevance of the best passages</p>${scoreChart(tr.ranked, thr)}</div>` : ""}
+        ${(tr.candidates || []).length ? `<details><summary class="label" style="cursor:pointer">All ${tr.candidates.length} retrieved passages</summary>${tr.candidates.map((c, k) => `<div style="margin-top:8px"><b style="font-size:12.5px">#${k + 1} ${esc(docTitle(c.source))}</b> <span class="muted" style="font-size:12px">${esc(c.heading || "")}</span><div class="passage">${esc(c.text)}</div></div>`).join("")}</details>` : ""}
+      </div>`);
+  }
+
+  /* ================= Compare methods ================= */
+  function compare() {
+    work.innerHTML = `<h1>Compare methods</h1><p class="lead">Ask the same question with every method and see the answers side by side. The test runs on the server: you can leave this page, and it is kept in the Test history. Each method runs without conversation memory and without the answer cache, so the times are real.</p>
+      <div class="card panel grid">
+        <div class="field"><label for="cq">Question</label><textarea class="input" id="cq" rows="2" placeholder="For example: How much should I pay for accommodation?"></textarea></div>
+        <div><p class="label">Methods</p><div class="feat" id="cmpModes">${MODES.map((m) => `<label><input type="checkbox" value="${m.id}" checked> ${modeDot(m.id)} ${m.name}</label>`).join("")}</div></div>
+        <div><p class="label">Improvements used by every method</p>${featureBoxes("cmpFeat", ["answer_cache"])}</div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="cmpPlain" checked> Also run <b>Baseline without any improvement</b> as a reference, to see what the improvements change</label>
+        <div><button class="btn primary" id="runCmp">Run comparison</button></div>
+      </div>`;
+    $("runCmp").onclick = async () => {
+      const q = $("cq").value.trim();
+      const features = { ...readFeatures("cmpFeat"), answer_cache: false };
+      const runs = [...document.querySelectorAll("#cmpModes input:checked")].map((c) => ({ key: c.value, mode: c.value, name: modeName(c.value), desc: modeInfo(c.value).long, features }));
+      if ($("cmpPlain").checked) runs.push({ key: "plain", mode: "baseline", name: "Baseline, no improvements", plain: true,
+        desc: "The reference: meaning search, reranker and answer only. No keyword search, staff answers, table expansion checks, document checks or fact check.",
+        features: Object.fromEntries(FEATURES.map(([k]) => [k, false])) });
+      if (!q || !runs.length) return toast("Write a question and choose at least one method.");
+      try { const r = await api("/api/admin/jobs", { json: { kind: "compare", params: { query: q, runs } } }); refreshJobBadge(); show("job-" + r.id); }
+      catch (err) { toast(err.message); }
+    };
+  }
+
+  function compareCard(run, item, waiting) {
+    const r = item && item.response;
+    const head = `<div class="head"><span class="dot" style="background:${run.plain ? "var(--muted)" : color("--mode-" + run.mode)}"></span><b>${esc(run.name || modeName(run.mode))}</b><span class="muted" style="margin-left:auto;font-size:12px">${r ? fmtMs((r.timings && r.timings.total_ms) || item.seconds * 1000) : waiting ? '<span class="spinner"></span>' : "waiting"}</span></div>${run.desc ? `<p class="desc">${esc(run.desc)}</p>` : ""}`;
+    if (!r) return `<div class="card" ${run.plain ? 'style="border-style:dashed"' : ""}>${head}</div>`;
+    if (r.error && !r.answer) return `<div class="card">${head}<div class="warnbox">${esc(r.error)}</div></div>`;
+    const best = run.mode === "llm_only" ? -1 : Math.max(-1, ...((r.trace && r.trace.ranked) || []).map((p) => p.score ?? -1));
+    const fc = r.fact_check;
+    return `<div class="card" ${run.plain ? 'style="border-style:dashed"' : ""}>${head}
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${outcomePill(r)}${best >= 0 ? `<span class="pill num">best score ${best.toFixed(2)}</span>` : ""}<span class="pill">${(r.sources || []).length} sources</span>
+        ${fc && fc.checked ? `<span class="flag ${fc.unsupported ? "warn" : "good"}">✓ ${fc.supported + fc.weak}/${fc.checked} statements${fc.removed ? ` · ${fc.removed} removed` : ""}</span>` : ""}
+        ${r.staff_answer ? '<span class="flag good">staff answer</span>' : ""}</div>
+      ${conflictsHtml(r.conflicts, r.outdated)}
+      <div class="md">${renderMarkdown(r.answer || "")}</div>
+      ${(r.tables || []).map((t) => `<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--green)">Official table shown: ${esc(t.title)}</summary><div class="md">${renderMarkdown(t.markdown)}</div></details>`).join("")}
+      ${(r.sources || []).length ? `<div class="src">${r.sources.map((s, k) => `[${k + 1}] ${esc(s.type === "staff" ? "Admissions office answer" : docTitle(s.source))} · ${esc(s.heading || "")}`).join("<br>")}</div>` : ""}
+      ${fc && fc.checked ? `<details><summary class="muted" style="cursor:pointer;font-size:12.5px">Fact check details</summary>${factCheckHtml(fc)}</details>` : ""}</div>`;
+  }
+
+  function renderCompare(job, results) {
+    const byIdx = Object.fromEntries(results.map((r) => [r.idx, r]));
+    const runs = job.params.runs || [];
+    const firstOpen = runs.findIndex((_, i) => !byIdx[i]);
+    const done = results.filter((r) => r.response);
+    const maxT = Math.max(1, ...done.map((r) => (r.response.timings && r.response.timings.total_ms) || r.seconds * 1000));
+    return `<div class="card panel" style="margin-bottom:14px"><p class="label">Question</p><div style="font-size:15px;font-weight:600">${esc(job.params.query)}</div></div>
+      ${done.length ? `<div class="card panel" style="margin-bottom:14px"><h2>Time per method</h2><div class="bars">${done.map((r) => `<div class="barrow"><span>${r.plain ? "" : modeDot(r.mode)} ${esc(r.name || modeName(r.mode))}</span><span class="track"><span style="width:${((r.response.timings && r.response.timings.total_ms) || r.seconds * 1000) / maxT * 100}%;background:${r.plain ? "var(--muted)" : color("--mode-" + r.mode)}"></span></span><span class="v">${fmtMs((r.response.timings && r.response.timings.total_ms) || r.seconds * 1000)}</span></div>`).join("")}</div></div>` : ""}
+      <div class="cmp">${runs.map((run, i) => compareCard(run, byIdx[i], ["running", "stopping"].includes(job.status) && i === firstOpen)).join("")}</div>`;
+  }
+
+  /* ================= Retrieval inspector ================= */
+  function inspect() {
+    work.innerHTML = `<h1>Retrieval inspector</h1><p class="lead">See which passages a question finds and how the reranker scores them, without writing an answer. Takes a few seconds instead of a minute, so it is the quickest way to debug a wrong answer. Every run is kept in the Test history.</p>
+      <div class="card panel grid"><div class="filters" style="margin:0">
+        <div class="field" style="flex:1;min-width:240px"><label for="iq">Question</label><input class="input" id="iq" placeholder="For example: how much is a 4-person room at Liangxiang"></div>
+        <div class="field"><label for="im">Search method</label><select class="input" id="im">${MODES.filter((m) => !["agentic", "llm_only"].includes(m.id)).map((m) => `<option value="${m.id}">${m.name}</option>`).join("")}</select></div>
+        <button class="btn primary" id="runI">Inspect</button></div>
+        <div style="margin-top:10px">${featureBoxes("insFeat", [], ["hybrid_search", "staff_answers", "clarify", "conflict_check"])}</div></div>
+      <div id="iout" style="margin-top:14px"></div>`;
+    const run = async () => {
+      const q = $("iq").value.trim(); if (!q) return;
+      $("iout").innerHTML = '<div class="empty"><span class="spinner"></span> Searching…</div>';
+      try {
+        const r = await api("/api/admin/retrieve", { json: { query: q, retrieval_mode: $("im").value, features: readFeatures("insFeat") } });
+        $("iout").innerHTML = renderInspect(r);
+        refreshJobBadge();
+      } catch (err) { $("iout").innerHTML = `<div class="warnbox">${esc(err.message)}</div>`; }
+    };
+    $("runI").onclick = run;
+    $("iq").onkeydown = (e) => { if (e.key === "Enter") run(); };
+  }
+
+  function renderInspect(r) {
+    const by = { meaning: ["meaning", ""], keywords: ["keywords only", "warn"], both: ["meaning + keywords", "good"], staff: ["staff answer", "good"] };
+    const pass = r.passages.filter((p) => p.passes);
+    const used = pass.slice(0, r.top_k);
+    const typeLabel = (p) => p.type === "table" ? " · table" : p.type === "table_row" ? " · table row" : "";
+    return `<div class="grid">
+      <div class="kpis"><div class="card kpi"><span>Passages found</span><b>${r.passages.length}</b></div><div class="card kpi"><span>Above threshold ${r.threshold}</span><b>${pass.length}</b></div><div class="card kpi"><span>Given to the model</span><b>${used.length}</b><small>top ${r.top_k}; table rows are given as their whole table</small></div><div class="card kpi"><span>Time</span><b>${fmtMs((r.timings.retrieve_ms || 0) + (r.timings.keyword_ms || 0) + (r.timings.rerank_ms || 0))}</b><small>search ${fmtMs(r.timings.retrieve_ms)} · rerank ${fmtMs(r.timings.rerank_ms)}</small></div></div>
+      ${used.length ? "" : '<div class="warnbox">No passage passes the threshold, so the assistant would say it could not find this in the documents.</div>'}
+      ${conflictsHtml(r.conflicts)}
+      <div class="card panel"><h2>Reranker scores</h2>${scoreChart(r.passages, r.threshold, 12)}</div>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Rank</th><th>Found by</th><th>Document and passage</th><th>Score</th><th>Used</th></tr></thead><tbody>
+      ${r.passages.map((p, k) => `<tr><td class="n">${k + 1}</td><td>${p.found_by ? `<span class="flag ${by[p.found_by][1]}">${by[p.found_by][0]}</span>` : `<span class="muted">#${p.search_rank ?? "–"}</span>`}</td><td><b>${esc(p.type === "staff" ? "Admissions office answer" : docTitle(p.source))}</b> <span class="muted">${esc(p.heading || "")}${typeLabel(p)}</span>${p.document ? `<div class="muted" style="font-size:11.5px">${esc(p.document)}${p.adjusted ? ` · <b style="color:var(--gold)">score lowered: ${esc(p.adjusted)}</b>` : ""}</div>` : ""}<div class="passage">${esc(p.text)}</div></td><td class="n">${p.score != null ? p.score.toFixed(3) : "–"}</td><td>${k < r.top_k && p.passes ? '<span class="ok-x y">✓</span>' : p.passes ? '<span class="ok-x na">passes</span>' : '<span class="ok-x n">✗</span>'}</td></tr>`).join("")}
+      </tbody></table></div></div>`;
+  }
+
+  /* ================= Accuracy tests ================= */
+  const GROUPS = { smart: "Relevant, well asked", stupid: "Relevant, naive or silly", messy: "Badly written or missing context", conversation: "Conversation follow-ups", random: "Off-topic / random" };
+  const BENCH_INFO = {
+    mixed_accuracy_v1: "100 questions for one complete overview: 15 off-topic, 30 well asked, 20 naive, 20 conversation follow-ups, 15 messy.",
+    admissions_benchmark_v1: "50 single questions (40 admissions, 10 off-topic). Frozen.",
+    conversational_admissions_v1: "50 dialogues with history: follow-ups, topic switches, corrections. Frozen.",
+    naive_questions_v1: "32 relevant questions asked in a naive or silly way.",
+    messy_questions_v1: "30 questions with typos, fragments or missing context; asking back is correct for some.",
+  };
+  const fmtDur = (sec) => sec == null ? "–" : sec < 90 ? Math.round(sec) + " s" : sec < 5400 ? Math.round(sec / 60) + " min" : (sec / 3600).toFixed(1) + " h";
+
+  async function tests() {
+    const list = (await api("/api/admin/benchmarks")).benchmarks;
+    list.sort((a, b) => (b.name === "mixed_accuracy_v1") - (a.name === "mixed_accuracy_v1"));
+    work.innerHTML = `<h1>Accuracy tests</h1><p class="lead">Test the answer methods on many questions at once and get an accuracy report you can share. The test runs on the server: you can close this page or the browser, and you can stop, terminate or resume it in the Test history. Each answer is checked automatically: did the assistant do the right thing (answer, refuse, decline or ask back), does the answer contain the key facts, and did the right passage reach the model?</p>
+      <div class="two">
+        <div class="card panel grid"><h2 style="margin:0">1. Questions</h2>
+          <div class="choice" id="tBench">${list.map((b) => `<label><input type="checkbox" value="${esc(b.name)}" ${b.name === "mixed_accuracy_v1" ? "checked" : ""}><span><b>${esc(b.name)}</b> · ${b.cases} questions<small>${esc(BENCH_INFO[b.name] || "")}</small></span></label>`).join("")}</div>
+          <div><p class="label">Question groups</p><div class="feat" id="tGroups">${Object.entries(GROUPS).map(([k, l]) => `<label><input type="checkbox" value="${k}" checked> ${l}</label>`).join("")}</div></div>
+          <div class="field" style="max-width:260px"><label for="tLimit">How many</label><select class="input" id="tLimit"><option value="">All questions</option><option value="5">First 5 of each benchmark</option><option value="10">First 10 of each benchmark</option><option value="25">First 25 of each benchmark</option></select></div>
+        </div>
+        <div class="card panel grid"><h2 style="margin:0">2. Methods and improvements</h2>
+          <div class="feat" id="tModes">${MODES.map((m) => `<label><input type="checkbox" value="${m.id}" checked> ${modeDot(m.id)} ${m.name}</label>`).join("")}</div>
+          <div><p class="label">Improvements</p>${featureBoxes("tFeat", ["answer_cache"])}</div>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input type="checkbox" id="tPlain"> <span>Also run every method <b>without any improvement</b>, to show what the improvements add (doubles the time)</span></label>
+        </div>
+      </div>
+      <div class="card panel grid" style="margin-top:14px"><h2 style="margin:0">3. Start</h2>
+        <div class="estimate" id="tEst">Choose questions and methods.</div>
+        <div><button class="btn primary" id="tStart">Start the test</button></div>
+      </div>`;
+    const body = () => ({ kind: "benchmark", params: {
+      benchmarks: [...document.querySelectorAll("#tBench input:checked")].map((c) => c.value),
+      groups: [...document.querySelectorAll("#tGroups input:checked")].map((c) => c.value),
+      modes: [...document.querySelectorAll("#tModes input:checked")].map((c) => c.value),
+      features: readFeatures("tFeat"), limit: +$("tLimit").value || null, compare_plain: $("tPlain").checked } });
+    let t;
+    const estimate = () => { clearTimeout(t); t = setTimeout(async () => {
+      try {
+        const e = await api("/api/admin/jobs/estimate", { json: body() });
+        $("tEst").innerHTML = `<b>${e.questions} questions × ${body().params.modes.length + (body().params.compare_plain ? body().params.modes.filter((m) => m !== "llm_only").length : 0)} runs = ${e.steps} answers</b>, about <b>${fmtDur(e.seconds)}</b> on this computer${e.ahead ? ` (after ${e.ahead} test${e.ahead > 1 ? "s" : ""} already waiting)` : ""}. Applicants can still use the assistant meanwhile, but their answers wait in the same queue.`;
+      } catch (err) { $("tEst").textContent = err.message; }
+    }, 250); };
+    work.querySelectorAll("input, select").forEach((el) => el.addEventListener("change", estimate));
+    estimate();
+    $("tStart").onclick = async () => {
+      try { const r = await api("/api/admin/jobs", { json: body() }); refreshJobBadge(); toast("Test started. You can leave this page."); show("job-" + r.id); }
+      catch (err) { toast(err.message); }
+    };
+  }
+
+  const pctCell = (v) => v == null ? '<span class="muted">–</span>' : `${Math.round(v * 100)}%`;
+  const heat = (v) => v == null ? "" : `background: color-mix(in srgb, ${v >= 0.5 ? "var(--green)" : "var(--gold)"} ${Math.round(12 + Math.abs(v - 0.5) * 60)}%, var(--surface))`;
+  function modeLabelHtml(label) {
+    const base = label.split(" (")[0];
+    return `${modeDot(base)} ${esc(modeName(base))}${label.includes("(no improvements)") ? ' <span class="muted">(no improvements)</span>' : ""}`;
+  }
+
+  function renderBenchmark(job, report, results, { forExport = false } = {}) {
+    const modes = Object.entries(report.modes || {});
+    const groups = report.groups || [];
+    if (!modes.length) return `<div class="empty">${["queued", "running"].includes(job.status) ? '<span class="spinner"></span> Waiting for the first answers…' : "No results."}</div>`;
+    modes.sort((a, b) => (b[1].accuracy ?? -1) - (a[1].accuracy ?? -1));
+    const best = modes[0];
+    // Questions most methods got wrong
+    const byCase = {};
+    results.forEach((r) => { const c = byCase[r.case_uid] = byCase[r.case_uid] || { q: r.question, id: r.id, group: r.group, wrong: [], total: 0 }; c.total++; if (!r.correct) c.wrong.push(r.mode); });
+    const hardest = Object.values(byCase).filter((c) => c.wrong.length).sort((a, b) => b.wrong.length / b.total - a.wrong.length / a.total).slice(0, 12);
+    const p = job.params;
+    return `<div class="grid" id="report">
+      <div class="card panel"><h2>Summary</h2><p style="margin:0">${results.length} answers to ${Object.keys(byCase).length} questions from <b>${esc((p.benchmarks || []).join(", "))}</b>, with ${modes.length} method run${modes.length > 1 ? "s" : ""}. Best: <b>${esc(modeName(best[0].split(" (")[0]))}${best[0].includes("no improvements") ? " (no improvements)" : ""}</b> with <b>${pctCell(best[1].accuracy)}</b> of questions handled correctly. Improvements: ${FEATURES.filter(([k]) => (p.features || {})[k] !== false && k !== "answer_cache").map(([, l]) => l).join(", ") || "none"}.</p>
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">Correct = right behaviour (answer, refuse, decline or ask back as expected) and, for answers, every key fact present. Checked automatically; wording is not judged.</p></div>
+      <div class="mcards">${modes.map(([label, m]) => `<div class="card mcard"><div class="t">${modeLabelHtml(label)}</div><div class="bigacc">${pctCell(m.accuracy)}</div><div class="track"><span style="width:${(m.accuracy || 0) * 100}%;background:${color("--mode-" + label.split(" (")[0]) || "var(--green)"}"></span></div>
+        <dl><dt>Right behaviour</dt><dd>${pctCell(m.behaviour)}</dd><dt>Key facts in answer</dt><dd>${pctCell(m.facts)}</dd><dt>Evidence reached model</dt><dd>${pctCell(m.evidence)}</dd><dt>Statements in sources</dt><dd>${pctCell(m.statements_supported)}</dd><dt>Median time</dt><dd>${m.median_seconds != null ? m.median_seconds.toFixed(1) + " s" : "–"}</dd><dt>Answers</dt><dd>${m.cases}${m.errors ? ` · ${m.errors} errors` : ""}</dd></dl></div>`).join("")}</div>
+      <div class="card panel"><h2>Accuracy by question group</h2><div class="table-wrap"><table class="t matrix"><thead><tr><th>Method</th>${groups.map((g) => `<th style="text-align:center">${esc(GROUPS[g] || g)}</th>`).join("")}<th style="text-align:center">All</th></tr></thead><tbody>
+        ${modes.map(([label, m]) => `<tr><td>${modeLabelHtml(label)}</td>${groups.map((g) => { const c = m.by_group[g] || {}; return `<td class="cell" style="${heat(c.accuracy)}">${pctCell(c.accuracy)}<small>${c.cases || 0} q.</small></td>`; }).join("")}<td class="cell" style="${heat(m.accuracy)}">${pctCell(m.accuracy)}<small>${m.cases} q.</small></td></tr>`).join("")}
+      </tbody></table></div></div>
+      ${hardest.length ? `<div class="card panel"><h2>Hardest questions</h2><div class="table-wrap"><table class="t"><thead><tr><th>ID</th><th>Group</th><th>Question</th><th>Wrong with</th></tr></thead><tbody>${hardest.map((c) => `<tr><td class="mono">${esc(c.id)}</td><td>${esc(GROUPS[c.group] || c.group)}</td><td>${esc(c.q)}</td><td>${c.wrong.length}/${c.total}: ${c.wrong.map((m) => esc(m)).join(", ")}</td></tr>`).join("")}</tbody></table></div></div>` : ""}
+      <div class="card panel"><h2>All answers</h2>
+        ${forExport ? "" : `<div class="filters"><div class="field"><label>Method</label><select class="input" id="fM"><option value="">All</option>${modes.map(([l]) => `<option>${esc(l)}</option>`).join("")}</select></div><div class="field"><label>Group</label><select class="input" id="fG"><option value="">All</option>${groups.map((g) => `<option value="${g}">${esc(GROUPS[g] || g)}</option>`).join("")}</select></div><div class="field"><label>Result</label><select class="input" id="fR"><option value="">All</option><option value="wrong">Wrong only</option><option value="right">Correct only</option></select></div></div>`}
+        <div class="table-wrap"><table class="t" id="allRows"><thead><tr><th>ID</th><th>Method</th><th>Question</th><th>Expected → got</th><th>Key facts</th><th>Evidence</th><th>Time</th><th></th></tr></thead><tbody>
+        ${results.map((r) => `<tr class="click" data-i="${r.idx}" data-m="${esc(r.mode)}" data-g="${r.group}" data-ok="${r.correct ? 1 : 0}"><td class="mono">${esc(r.id)}</td><td>${esc(r.mode)}</td><td><div class="q">${esc(r.question)}</div></td><td>${esc(r.expected)} → ${esc(r.got)}</td><td>${r.facts_total ? `${r.facts_found}/${r.facts_total}` : '<span class="muted">–</span>'}</td><td>${r.evidence_ok == null ? '<span class="ok-x na">–</span>' : r.evidence_ok ? '<span class="ok-x y">✓</span>' : '<span class="ok-x n">✗</span>'}</td><td class="n">${r.seconds != null ? r.seconds.toFixed(1) + " s" : "–"}</td><td>${r.correct ? '<span class="ok-x y">✓</span>' : '<span class="ok-x n">✗</span>'}</td></tr>`).join("")}
+        </tbody></table></div></div>
+    </div>`;
+  }
+
+  /* ================= Test history and job view ================= */
+  const STATUS = { queued: ["Waiting", "info"], running: ["Running", "ok"], stopping: ["Stopping…", "warn"], stopped: ["Stopped", "warn"], terminated: ["Terminated", "bad"], failed: ["Failed", "bad"], done: ["Finished", ""], interrupted: ["Interrupted", "warn"] };
+  const statusPill = (st) => `<span class="pill ${(STATUS[st] || [])[1] || ""}">${(STATUS[st] || [st])[0]}</span>`;
+  const KIND = { compare: "Compare methods", benchmark: "Accuracy test", inspect: "Retrieval inspector" };
+  const ACTIVE = ["queued", "running", "stopping"];
+  let poll = null;
+  const stopPoll = () => { if (poll) { clearTimeout(poll); poll = null; } };
+
+  async function refreshJobBadge() {
+    try {
+      const d = await api("/api/admin/jobs");
+      $("jobBadge").hidden = !d.active.length; $("jobBadge").textContent = d.active.length;
+      return d;
+    } catch { return null; }
+  }
+
+  let historyKind = "";
+  async function history() {
+    const d = await refreshJobBadge() || { jobs: [] };
+    const items = d.jobs.filter((j) => !historyKind || j.kind === historyKind);
+    work.innerHTML = `<h1>Test history</h1><p class="lead">Every test from this console: accuracy tests, comparisons and inspector runs. Running tests continue on the server when you leave the page.</p>
+      <div class="chips">${[["", "All"], ["benchmark", "Accuracy tests"], ["compare", "Comparisons"], ["inspect", "Inspector"]].map(([k, l]) => `<button class="chip" aria-pressed="${k === historyKind}" data-k="${k}">${l}</button>`).join("")}</div>
+      ${items.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Started</th><th>Test</th><th>Kind</th><th>Status</th><th>Progress</th><th>Duration</th></tr></thead><tbody>
+      ${items.map((j) => { const dur = j.started_at ? ((j.finished_at || Date.now() / 1000) - j.started_at) : null; return `<tr class="click" data-id="${j.id}"><td class="n">${fmtDate(j.created_at)}</td><td><div class="q">${esc(j.title)}</div>${j.summary && j.summary.modes ? `<div class="muted" style="font-size:12px">${j.summary.modes.map((m) => esc(modeName(m))).join(", ")}</div>` : ""}</td><td>${KIND[j.kind] || j.kind}</td><td>${statusPill(j.status)}</td><td style="min-width:140px"><div class="progress"><span style="width:${j.total ? j.done / j.total * 100 : 0}%"></span></div><small class="muted">${j.done} / ${j.total}</small></td><td class="n">${fmtDur(dur)}</td></tr>`; }).join("")}
+      </tbody></table></div>` : '<div class="empty">No tests yet. Start one in Accuracy tests, Compare methods or the Retrieval inspector.</div>'}`;
+    work.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { historyKind = b.dataset.k; history(); });
+    work.querySelectorAll("tr[data-id]").forEach((tr) => tr.onclick = () => show("job-" + tr.dataset.id));
+    if (d.active && d.active.length) poll = setTimeout(() => { if (location.hash === "#history") history(); }, 4000);
+  }
+
+  async function openJob(id) {
+    let results = [], last = -1, job = null, report = null, remaining = null;
+    const filters = { m: "", g: "", r: "" };
+    const load = async () => {
+      const d = await api(`/api/admin/jobs/${id}?since=${last}`);
+      job = d.job; remaining = d.remaining_seconds;
+      results = results.concat(d.results);
+      if (d.results.length) last = d.results[d.results.length - 1].idx;
+      if (d.report) report = d.report;
+    };
+    const render = () => {
+      const active = ACTIVE.includes(job.status);
+      const elapsed = job.started_at ? ((job.finished_at || Date.now() / 1000) - job.started_at) : null;
+      const kind = job.kind;
+      let content = "";
+      if (kind === "compare") content = renderCompare(job, results);
+      else if (kind === "inspect") content = results[0] ? `<div class="card panel" style="margin-bottom:14px"><p class="label">Question</p><b>${esc(job.params.query)}</b> <span class="muted">· ${esc(modeName(job.params.mode || "baseline"))}</span></div>` + renderInspect(results[0].response) : "";
+      else content = renderBenchmark(job, report || { modes: {} }, results);
+      work.innerHTML = `<div class="card jobhead">
+          <div class="top"><button class="btn small" id="jBack">← Test history</button>${statusPill(job.status)}<span class="muted" style="font-size:12.5px">${KIND[kind] || kind} #${job.id}</span></div>
+          <h1>${esc(job.title)}</h1>
+          ${kind !== "inspect" ? `<div class="progress"><span style="width:${job.total ? job.done / job.total * 100 : 0}%"></span></div>` : ""}
+          <div class="meta"><span>${job.done} of ${job.total} answers</span><span>started ${fmtDate(job.started_at || job.created_at)}</span><span>running time ${fmtDur(elapsed)}</span>${active && remaining != null ? `<span>about ${fmtDur(remaining)} left</span>` : ""}${job.created_by ? `<span>by ${esc(job.created_by)}</span>` : ""}</div>
+          ${job.error ? `<div class="warnbox">${esc(job.error)}</div>` : ""}
+          ${job.status === "stopping" ? '<div class="warnbox">Stopping after the question that is being answered now.</div>' : ""}
+          <div class="ctl">
+            ${["queued", "running"].includes(job.status) ? '<button class="btn small" data-a="stop" title="Finish the current question, then stop">Stop</button>' : ""}
+            ${active ? '<button class="btn small danger" data-a="terminate" title="Stop immediately">Terminate</button>' : ""}
+            ${["stopped", "terminated", "failed", "interrupted"].includes(job.status) && job.done < job.total ? '<button class="btn small primary" data-a="resume">Resume</button>' : ""}
+            ${kind !== "inspect" && !active ? '<button class="btn small" id="jAgain">Run again</button>' : ""}
+            ${kind !== "inspect" ? `<a class="btn small" href="/api/admin/jobs/${job.id}/results.csv" download>Download CSV</a>` : ""}
+            ${kind === "benchmark" && results.length ? '<button class="btn small" id="jReport">Download report</button><button class="btn small" id="jPrint">Print / PDF</button>' : ""}
+            ${!active ? '<button class="btn small danger" id="jDel" style="margin-left:auto">Delete</button>' : ""}
+          </div></div>
+        <div style="margin-top:14px" id="jobBody">${content}</div>`;
+      $("jBack").onclick = () => show("history");
+      work.querySelectorAll("[data-a]").forEach((b) => b.onclick = async () => {
+        const action = b.dataset.a;
+        const go = async () => { try { await api(`/api/admin/jobs/${id}/${action}`, { method: "POST" }); await tick(true); } catch (err) { toast(err.message); } };
+        if (action === "terminate") confirmModal("Terminate the test?", "It stops immediately. Answers already given are kept, and you can resume later.", "Terminate", go); else go();
+      });
+      if ($("jDel")) $("jDel").onclick = () => confirmModal("Delete this test?", "Its results are removed from the history.", "Delete", async () => { await api(`/api/admin/jobs/${id}`, { method: "DELETE" }); show("history"); });
+      if ($("jAgain")) $("jAgain").onclick = async () => {
+        const params = kind === "compare" ? job.params : { ...job.params };
+        try {
+          const body = kind === "compare" ? { kind, params } : { kind, params: { benchmarks: params.benchmarks, modes: params.modes, features: params.features, groups: params.groups, limit: params.limit, compare_plain: params.compare_plain } };
+          const r = await api("/api/admin/jobs", { json: body }); show("job-" + r.id);
+        } catch (err) { toast(err.message); }
+      };
+      if ($("jReport")) $("jReport").onclick = () => downloadReport(job, report, results);
+      if ($("jPrint")) $("jPrint").onclick = () => window.print();
+      if (kind === "benchmark") {
+        const apply = () => work.querySelectorAll("#allRows tbody tr").forEach((tr) => {
+          tr.hidden = (filters.m && tr.dataset.m !== filters.m) || (filters.g && tr.dataset.g !== filters.g) || (filters.r === "wrong" && tr.dataset.ok === "1") || (filters.r === "right" && tr.dataset.ok === "0");
+        });
+        [["fM", "m"], ["fG", "g"], ["fR", "r"]].forEach(([el, key]) => { if ($(el)) { $(el).value = filters[key]; $(el).onchange = (e) => { filters[key] = e.target.value; apply(); }; } });
+        apply();
+        work.querySelectorAll("#allRows tr[data-i]").forEach((tr) => tr.onclick = () => {
+          const r = results.find((x) => String(x.idx) === tr.dataset.i);
+          modal(`<header><h2>${esc(r.id)} · ${esc(r.mode)}</h2><button class="icon-x" data-close>×</button></header><div class="body">
+            <div style="display:flex;gap:6px;flex-wrap:wrap">${r.correct ? '<span class="pill ok">Correct</span>' : '<span class="pill bad">Wrong</span>'}<span class="pill">${esc(GROUPS[r.group] || r.group)}</span><span class="pill">expected ${esc(r.expected)} · got ${esc(r.got)}</span></div>
+            <div><p class="label">Question</p>${esc(r.question)}</div>
+            <div><p class="label">Expected answer</p>${esc(r.expected_answer || "–")}</div>
+            ${r.missing_facts && r.missing_facts.length ? `<div class="warnbox"><b>Missing key facts:</b> ${r.missing_facts.map(esc).join(", ")}</div>` : ""}
+            <div><p class="label">System answer</p><div class="md">${renderMarkdown(r.answer || "")}</div></div>
+            ${(r.sources || []).length ? `<div class="muted" style="font-size:12.5px">Sources: ${r.sources.map((s) => esc(docTitle(s))).join(", ")}</div>` : ""}
+            ${factCheckHtml(r.fact_check)}</div>`);
+        });
+      }
+    };
+    const tick = async (once) => {
+      if (location.hash !== "#job-" + id) return;
+      await load(); render();
+      if (!once && ACTIVE.includes(job.status)) poll = setTimeout(() => tick(), 3000);
+      else if (once && ACTIVE.includes(job.status)) { stopPoll(); poll = setTimeout(() => tick(), 3000); }
+      refreshJobBadge();
+    };
+    await load(); render();
+    if (ACTIVE.includes(job.status)) poll = setTimeout(() => tick(), 3000);
+  }
+
+  async function downloadReport(job, report, results) {
+    let css = "";
+    try { css = await (await fetch("/static/common.css")).text(); } catch {}
+    const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(job.title)} · accuracy report</title>
+<style>${css}
+body{background:var(--bg)} .wrap{max-width:1100px;margin:0 auto;padding:24px 16px}
+.grid{display:grid;gap:14px}.panel{padding:16px 18px}.panel h2{font-size:14px;margin:0 0 12px}
+.mcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.mcard{padding:14px 16px;display:grid;gap:8px}.mcard .t{display:flex;gap:7px;align-items:center;font-weight:650}
+.mcard dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:0;font-size:12.5px}.mcard dt{color:var(--muted)}.mcard dd{margin:0;text-align:right}
+.bigacc{font-size:30px;font-weight:750;line-height:1}.track{height:9px;background:var(--line);border-radius:99px;overflow:hidden}.track span{display:block;height:100%;border-radius:99px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}table.t{border-collapse:collapse;width:100%;font-size:13px}table.t th,table.t td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}table.t th{background:var(--surface-2);color:var(--muted);font-size:12px}
+.matrix td.cell{text-align:center;font-weight:650}td.mono{white-space:nowrap}.matrix td.cell small{display:block;font-weight:400;color:var(--muted);font-size:11px}.ok-x.y{color:var(--ok)}.ok-x.n{color:var(--bad)}.mono{font-family:var(--mono)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+</style></head><body><header class="band"><div class="band-inner"><span class="brand"><span><b>BIT Admissions Assistant</b><small>Accuracy report</small></span></span></div></header>
+<div class="wrap"><h1 style="margin:0 0 4px">${esc(job.title)}</h1><p class="muted" style="margin:0 0 16px">Test #${job.id} · ${new Date((job.started_at || job.created_at) * 1000).toLocaleString()} · ${job.done} of ${job.total} answers · ${STATUS[job.status] ? STATUS[job.status][0] : job.status}</p>
+${renderBenchmark(job, report, results, { forExport: true })}
+<p class="muted" style="font-size:12px;margin-top:18px">Student project for the Introduction to AI course. Generated by the admin console.</p></div></body></html>`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([page], { type: "text/html" }));
+    a.download = `accuracy_report_${job.id}.html`; a.click();
+  }
+
+  /* ================= Evaluation results ================= */
+  async function evaluation() {
+    const ev = await api("/api/evaluation");
+    if (!ev.available) {
+      work.innerHTML = `<h1>Evaluation results</h1><p class="lead">Results of the full offline evaluation (all methods, all questions).</p><div class="empty">No results yet. Run <code class="k">python scripts/evaluate_benchmark.py</code> on the server; the newest run in <code class="k">results/</code> appears here.</div>`;
+      return;
+    }
+    const rows = ev.rows;
+    const metric = (key, label) => {
+      const vals = rows.filter((r) => r[key] !== "" && r[key] != null);
+      if (!vals.length) return "";
+      return `<div class="card panel"><h2>${label}</h2><div class="bars">${vals.map((r) => `<div class="barrow"><span>${modeDot(r.mode)} ${esc(modeName(r.mode))}</span><span class="track"><span style="width:${(+r[key]) * 100}%;background:${color("--mode-" + r.mode)}"></span></span><span class="v">${pct(+r[key])}</span></div>`).join("")}</div></div>`;
+    };
+    const cols = [["mode", "Method"], ["cases", "Cases"], ["evidence_retrieved", "Evidence retrieved"], ["evidence_given_to_model", "Evidence to model"], ["mrr_after_rerank", "MRR"], ["answered_when_answerable", "Answered"], ["refused_when_unanswerable", "Refused unans."], ["declined_off_topic", "Declined off-topic"], ["median_seconds", "Median s"]];
+    work.innerHTML = `<h1>Evaluation results</h1><p class="lead">Run <code class="k">${esc(ev.run)}</code>. ${esc(ev.notes || "")}</p>
+      <div class="grid"><div class="two">${metric("evidence_given_to_model", "Correct evidence reached the model")}${metric("answered_when_answerable", "Answered answerable questions")}</div>
+      <div class="two">${metric("refused_when_unanswerable", "Refused unanswerable questions")}${metric("declined_off_topic", "Declined off-topic requests")}</div>
+      <div class="table-wrap"><table class="t"><thead><tr>${cols.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${cols.map(([k]) => `<td class="${k === "mode" ? "" : "n"}">${k === "mode" ? modeDot(r.mode) + " " + esc(modeName(r.mode)) : esc(r[k] === "" ? "n/a" : r[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+  }
+
+  /* ================= Documents ================= */
+  async function docs() {
+    let d = { documents: [], total_chunks: 0 };
+    try { d = await api("/api/documents"); } catch {}
+    const max = Math.max(1, ...(d.documents || []).map((x) => x.chunks));
+    work.innerHTML = `<h1>Documents</h1><p class="lead">The official documents the assistant searches. After uploading or changing documents, rebuild the index so the assistant can use them.</p>
+      <div class="grid">
+        <div class="two">
+          <div class="card panel"><h2>Upload a document</h2><p class="muted" style="margin:0 0 10px;font-size:13px">Word (.docx), Markdown (.md), text (.txt) or PDF.</p><form id="up" style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" type="file" id="upFile" accept=".docx,.md,.txt,.pdf" style="flex:1;min-width:200px"><button class="btn primary" type="submit">Upload</button></form></div>
+          <div class="card panel"><h2>Rebuild the index</h2><p class="muted" style="margin:0 0 10px;font-size:13px">Re-reads all documents and recomputes the search index. Takes several minutes; the assistant cannot answer meanwhile.</p><button class="btn" id="rebuild">Rebuild index</button> <span id="rbState" class="muted" style="font-size:13px"></span></div>
+        </div>
+        <div class="card panel"><h2>${(d.documents || []).length} documents · ${d.total_chunks} passages</h2>
+          ${(d.documents || []).length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Document</th><th>Passages</th><th>From tables</th><th></th></tr></thead><tbody>${d.documents.map((x) => `<tr><td><b>${esc(docTitle(x.source))}</b><div class="muted mono">${esc(x.source)}</div><div class="track" style="margin-top:6px;max-width:320px"><span style="width:${(x.chunks / max) * 100}%"></span></div></td><td class="n">${x.chunks}</td><td class="n">${x.tables}</td><td style="white-space:nowrap"><a class="btn small" target="_blank" rel="noopener" href="/view?doc=${encodeURIComponent(x.source)}">Open</a> <a class="btn small" href="/api/download/${encodeURIComponent(x.source)}" download>Download</a></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">The document list is not available. Is the RAG API running?</div>'}
+        </div>
+      </div>`;
+    $("up").onsubmit = async (e) => {
+      e.preventDefault();
+      const f = $("upFile").files[0]; if (!f) return;
+      const fd = new FormData(); fd.append("file", f);
+      try { const r = await api("/api/admin/upload", { method: "POST", body: fd }); toast(`Uploaded ${r.filename || f.name}. Rebuild the index to use it.`); }
+      catch (err) { toast(err.message); }
+    };
+    $("rebuild").onclick = () => confirmModal("Rebuild the index?", "This takes several minutes and the assistant cannot answer meanwhile.", "Rebuild", async () => {
+      $("rebuild").disabled = true; $("rbState").innerHTML = '<span class="spinner"></span> Rebuilding…';
+      try { await api("/api/admin/rebuild", { method: "POST" }); $("rbState").textContent = "Done."; docs(); }
+      catch (err) { $("rbState").textContent = err.message; }
+      $("rebuild").disabled = false;
+    });
+  }
+
+  /* ================= Users ================= */
+  async function users() {
+    const list = (await api("/api/admin/users")).users;
+    work.innerHTML = `<h1>Users</h1><p class="lead">Accounts created on the sign-in page. Applicants sign in with their email. Deleting an account also deletes its conversations; the question log keeps the questions without names.</p>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th>Last sign-in</th><th>Conversations</th><th>Questions</th><th></th></tr></thead><tbody>
+      ${list.map((u) => { const name = u.display_name || (u.email || u.username).split("@")[0]; return `<tr><td><b>${esc(name)}</b></td><td>${esc(u.email || (u.role === "admin" ? "username: " + u.username : "–"))}</td><td>${u.role === "admin" ? '<span class="pill info">Admin</span>' : "Applicant"}</td><td class="n">${fmtDate(u.created_at)}</td><td class="n">${fmtDate(u.last_login)}</td><td class="n">${u.conversations}</td><td class="n">${u.questions}</td><td style="white-space:nowrap">${u.role === "admin" ? "" : `<button class="btn small" data-reset="${u.id}" data-name="${esc(name)}">Reset link</button> <button class="btn small danger" data-del="${u.id}" data-name="${esc(name)}">Delete</button>`}</td></tr>`; }).join("")}
+      </tbody></table></div>`;
+    work.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => confirmModal(`Delete ${b.dataset.name}?`, "The account and its conversations are removed for good.", "Delete", async () => {
+      try { await api(`/api/admin/users/${b.dataset.del}`, { method: "DELETE" }); toast("Deleted."); users(); } catch (err) { toast(err.message); }
+    }));
+    work.querySelectorAll("[data-reset]").forEach((b) => b.onclick = async () => {
+      try {
+        const r = await api(`/api/admin/users/${b.dataset.reset}/reset-link`, { method: "POST" });
+        modal(`<header><h2>Password reset link for ${esc(b.dataset.name)}</h2><button class="icon-x" data-close>×</button></header><div class="body">
+          <p class="muted" style="margin:0">Give this link to the applicant (for example by email from your own mailbox). It works once and expires in ${r.minutes} minutes.</p>
+          <input class="input mono" readonly value="${esc(r.link)}" data-link>
+          <div class="actions"><button class="btn" data-copy>Copy</button><button class="btn primary" data-send>Send by email to ${esc(r.email || "")}</button></div></div>`,
+          (root) => {
+            root.querySelector("[data-copy]").onclick = () => { root.querySelector("[data-link]").select(); navigator.clipboard && navigator.clipboard.writeText(r.link); toast("Copied."); };
+            root.querySelector("[data-send]").onclick = async () => {
+              const s2 = await api(`/api/admin/users/${b.dataset.reset}/reset-link?send=true`, { method: "POST" });
+              toast(s2.status === "sent" ? "Email sent." : s2.status === "not_sent" ? "No email server is configured; the email is in the outbox (System)." : "Sending failed; see System → Email.");
+            };
+          });
+      } catch (err) { toast(err.message); }
+    });
+  }
+
+  /* ================= System ================= */
+  async function system() {
+    const s = await api("/api/admin/system");
+    const a = s.api || {}; const st = a.settings || {};
+    const led = (ok) => `<span class="pill ${ok ? "ok" : "bad"}">${ok ? "OK" : "Not available"}</span>`;
+    work.innerHTML = `<h1>System</h1><p class="lead">Status of the parts of the system and the settings that shape every answer.</p>
+      ${s.default_admin_password ? `<div class="warnbox" style="margin-bottom:14px"><b>The admin password is still the default.</b> Set <code class="k">ADMIN_PASSWORD</code> in <code class="k">.env</code> and restart the web client before showing this to anyone outside the team.</div>` : ""}
+      <div class="two">
+        <div class="card panel"><h2>Status</h2><dl class="kv">
+          <dt>Assistant API</dt><dd>${led(a.online)} <span class="muted mono">${esc(s.rag_api)}</span></dd>
+          <dt>Document index</dt><dd>${led(a.db_loaded)}</dd>
+          <dt>Language model</dt><dd>${led(a.llm_loaded)} <span class="muted">${esc(st.llm || "")}</span></dd>
+          <dt>Redis memory</dt><dd>${led(a.redis_connected)} <span class="muted">(the web client keeps conversations itself)</span></dd>
+          <dt>Right now</dt><dd>${st.busy ? `Answering a question${st.waiting ? `, ${st.waiting} waiting` : ""}` : "Idle"}</dd>
+        </dl></div>
+        <div class="card panel"><h2>Retrieval settings</h2><dl class="kv">
+          <dt>Default method</dt><dd>${esc(modeName(st.default_mode || "baseline"))}</dd>
+          <dt>Search model</dt><dd>${esc(st.embedding_model || "–")}</dd>
+          <dt>Reranker</dt><dd>${esc(st.reranker || "off")}</dd>
+          <dt>Passages searched</dt><dd>${st.retrieve_k ?? "–"}, best ${st.top_k ?? "–"} given to the model</dd>
+          <dt>Relevance threshold</dt><dd>${st.relevance_threshold ?? "–"}</dd>
+          <dt>Index subfolders</dt><dd>${st.index_subdirs ? "Yes (data/bit included)" : "No (top folder only)"}</dd>
+        </dl></div>
+      </div>
+      <div class="two" style="margin-top:14px">
+        <div class="card panel"><h2>Improvements (defaults from .env)</h2><dl class="kv">
+          ${FEATURES.map(([k, l]) => `<dt>${l}</dt><dd>${st.features ? (st.features[k] ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>') : "–"}</dd>`).join("")}
+          <dt>Staff answers stored</dt><dd>${st.staff_answers ?? "–"}</dd>
+        </dl></div>
+        <div class="card panel"><h2>Answer cache</h2>${st.cache ? `<dl class="kv">
+          <dt>Stored answers</dt><dd>${st.cache.entries}</dd>
+          <dt>Served instantly</dt><dd>${st.cache.hits} of ${st.cache.hits + st.cache.misses} lookups${st.cache.hit_rate != null ? ` (${pct(st.cache.hit_rate)})` : ""}</dd>
+        </dl>${(st.cache.top || []).filter((t) => t.hits).length ? `<p class="label" style="margin-top:12px">Most repeated</p>${st.cache.top.filter((t) => t.hits).map((t) => `<div style="font-size:12.5px">${esc(t.question)} <span class="muted">· ${t.hits}×</span></div>`).join("")}` : ""}
+          <p class="muted" style="font-size:12px">The cache is emptied automatically when documents or staff answers change.</p><button class="btn small" id="clearCache">Empty the cache</button>` : '<div class="empty">Not available.</div>'}</div>
+      </div>
+      <div class="card panel" style="margin-top:14px"><h2>Email (password reset)</h2>
+        ${s.mail && s.mail.configured ? `<p style="margin:0 0 10px"><span class="pill ok">Sending</span> from <b>${esc(s.mail.sender)}</b> through ${esc(s.mail.host)}.</p>` : `<div class="warnbox" style="margin-bottom:10px"><b>No email server configured.</b> Reset emails are not sent; they are kept below, so you can copy a link to an applicant by hand. To send real emails, set <code class="k">SMTP_HOST</code>, <code class="k">SMTP_PORT</code>, <code class="k">SMTP_USER</code>, <code class="k">SMTP_PASSWORD</code> and <code class="k">MAIL_FROM</code> in <code class="k">.env</code> (see the readme).</div>`}
+        <div id="outbox"><span class="spinner"></span></div></div>
+      <div class="card panel" style="margin-top:14px"><h2>Web client</h2><dl class="kv">
+        <dt>Admin account</dt><dd>${esc(s.admin_username)}</dd>
+        <dt>Database</dt><dd class="mono">${esc(s.database_file)} (${s.database_size_kb} KB)</dd>
+        <dt>Guest conversations</dt><dd>deleted ${s.policy.guest_closed_minutes} min after the page is closed, or after ${s.policy.guest_idle_hours} h without a question</dd>
+      </dl></div>`;
+    api("/api/admin/outbox").then((o) => {
+      const pill = { sent: '<span class="pill ok">Sent</span>', not_sent: '<span class="pill">Not sent</span>', failed: '<span class="pill bad">Failed</span>', queued: '<span class="pill info">Queued</span>' };
+      $("outbox").innerHTML = o.emails.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Time</th><th>To</th><th>Subject</th><th>Status</th><th></th></tr></thead><tbody>${o.emails.slice(0, 25).map((m) => `<tr><td class="n">${fmtDate(m.created_at)}</td><td>${esc(m.to_addr)}</td><td>${esc(m.subject)}</td><td>${pill[m.status] || esc(m.status)}${m.error ? `<div class="muted" style="font-size:11.5px">${esc(m.error)}</div>` : ""}</td><td><button class="btn small" data-mail="${m.id}">Show</button></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">No emails yet.</div>';
+      $("outbox").querySelectorAll("[data-mail]").forEach((b) => b.onclick = () => {
+        const m = o.emails.find((x) => String(x.id) === b.dataset.mail);
+        modal(`<header><h2>${esc(m.subject)}</h2><button class="icon-x" data-close>×</button></header><div class="body"><p class="muted" style="margin:0">To ${esc(m.to_addr)} · ${fmtDate(m.created_at)}</p><pre style="white-space:pre-wrap;font:13px/1.5 var(--font);margin:0">${esc(m.body)}</pre></div>`);
+      });
+    }).catch(() => { $("outbox").innerHTML = ""; });
+    const cc = $("clearCache");
+    if (cc) cc.onclick = async () => { try { const r = await api("/api/admin/cache", { method: "DELETE" }); toast(`Removed ${r.cleared} stored answers.`); system(); } catch (err) { toast(err.message); } };
+  }
+
+  /* ================= Staff answers ================= */
+  async function knowledge() {
+    let items = [], error = null;
+    try { items = (await api("/api/admin/knowledge")).answers || []; } catch (err) { error = err.message; }
+    items.sort((a, b) => b.updated_at - a.updated_at);
+    work.innerHTML = `<h1>Staff answers</h1>
+      <p class="lead">Verified answers from the study department. The assistant searches them together with the documents and cites them as “Answer from the admissions office”, so every question the team answers once is answered automatically next time. Add them here or with “Teach the assistant” in Needs a human.</p>
+      <div class="card panel grid"><h2 style="margin:0">Add a verified answer</h2>
+        <div class="two"><div class="field"><label for="kq">Question</label><textarea class="input" id="kq" rows="3" placeholder="For example: Can I keep pets in the dormitory?"></textarea></div>
+        <div class="field"><label for="ka">Answer</label><textarea class="input" id="ka" rows="3" placeholder="A complete answer that makes sense on its own"></textarea></div></div>
+        <div><button class="btn primary" id="kadd">Save</button></div></div>
+      <div class="grid" style="margin-top:14px">${error ? `<div class="warnbox">${esc(error)}</div>` : items.length ? items.map((i) => `
+        <div class="card ka" data-id="${i.id}">
+          <div class="meta"><span class="flag ${i.active ? "good" : ""}">${i.active ? "Active" : "Switched off"}</span><span>#${i.id}</span><span>by ${esc(i.author || "admin")}</span><span>${fmtDate(i.updated_at)}</span><span>used ${i.used || 0}×</span>${i.escalation_id ? `<span>from inbox item ${i.escalation_id}</span>` : ""}
+            <span style="margin-left:auto;display:flex;gap:6px"><button class="btn small" data-edit>Edit</button><button class="btn small" data-toggle>${i.active ? "Switch off" : "Switch on"}</button><button class="btn small danger" data-del>Delete</button></span></div>
+          <div class="qq">${esc(i.question)}</div>
+          <div class="md">${renderMarkdown(i.answer)}</div>
+        </div>`).join("") : '<div class="empty">No staff answers yet. Answer a question in “Needs a human” and tick “Teach the assistant”.</div>'}</div>`;
+    $("kadd").onclick = async () => {
+      const question = $("kq").value.trim(), answer = $("ka").value.trim();
+      if (!question || !answer) return toast("Write both the question and the answer.");
+      try { await api("/api/admin/knowledge", { json: { question, answer } }); toast("Saved. The assistant uses it from now on."); knowledge(); }
+      catch (err) { toast(err.message); }
+    };
+    work.querySelectorAll(".ka").forEach((card) => {
+      const id = +card.dataset.id, item = items.find((x) => x.id === id);
+      card.querySelector("[data-toggle]").onclick = async () => { await api(`/api/admin/knowledge/${id}`, { method: "PUT", json: { active: !item.active } }); knowledge(); };
+      card.querySelector("[data-del]").onclick = () => confirmModal("Delete this staff answer?", "The assistant will no longer use it.", "Delete", async () => { await api(`/api/admin/knowledge/${id}`, { method: "DELETE" }); toast("Deleted."); knowledge(); });
+      card.querySelector("[data-edit]").onclick = () => modal(`<header><h2>Edit staff answer #${id}</h2><button class="icon-x" data-close>×</button></header><div class="body">
+          <div class="field"><label>Question</label><textarea class="input" data-q rows="3">${esc(item.question)}</textarea></div>
+          <div class="field"><label>Answer</label><textarea class="input" data-a rows="6">${esc(item.answer)}</textarea></div>
+          <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" data-save>Save</button></div></div>`,
+        (root, close) => { root.querySelector("[data-save]").onclick = async () => {
+          try { await api(`/api/admin/knowledge/${id}`, { method: "PUT", json: { question: root.querySelector("[data-q]").value, answer: root.querySelector("[data-a]").value } }); close(); toast("Saved."); knowledge(); }
+          catch (err) { toast(err.message); } }; });
+    });
+  }
+
+  /* ================= Navigation ================= */
+  const SECTIONS = { overview, inbox, log, knowledge, tests, compare, inspect, history, eval: evaluation, docs, users, system };
+  async function show(name) {
+    stopPoll();
+    const job = /^job-(\d+)$/.exec(name || "");
+    if (!job && !SECTIONS[name]) name = "overview";
+    document.querySelectorAll("[data-sec]").forEach((b) => b.setAttribute("aria-current", b.dataset.sec === (job ? "history" : name)));
+    window.history.replaceState(null, "", "#" + name);
+    try { await (job ? openJob(+job[1]) : SECTIONS[name]()); }
+    catch (err) {
+      if (err.status === 403) { location.href = "/login?next=admin"; return; }
+      work.innerHTML = `<div class="warnbox">${esc(err.message)}</div>`;
+    }
+  }
+  $("nav").addEventListener("click", (e) => { const b = e.target.closest("[data-sec]"); if (b) show(b.dataset.sec); });
+  document.addEventListener("themechange", () => show(location.hash.slice(1)));
+  api("/api/health").then((h) => { settings = h.settings || null; }).catch(() => {});
+  api("/api/admin/escalations").then((d) => updateBadge(d.items)).catch(() => {});
+  refreshJobBadge();
+  setInterval(refreshJobBadge, 15000);
+  show(location.hash.slice(1) || "overview");
+})();
+</script>
+</body>
+</html>

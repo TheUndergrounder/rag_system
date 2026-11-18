@@ -30,7 +30,7 @@ class Parser:
         Returns a list of LangchainDocument where tables and text are separated from the start.
         """
         if not os.path.exists(docx_path):
-            raise FileNotFoundError(f"Файл {docx_path} не найден")
+            raise FileNotFoundError(f"File {docx_path} not found")
 
         filename = os.path.basename(docx_path)
         doc = Document(docx_path)

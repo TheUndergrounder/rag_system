@@ -1,9 +1,11 @@
 """
 Cross-encoder reranker for improving retrieval accuracy (anti-hallucination).
 
-e5 (bi-encoder) retrieves candidates "broadly", while the cross-encoder reranks them
-by actual relevance of the (question, chunk) pair. This sharply improves
-top-K precision and provides a calibrated score for the threshold/refusal.
+The bi-encoder (bge-base-en-v1.5) retrieves candidates "broadly", while the
+cross-encoder reranks them by the actual relevance of the (question, chunk)
+pair. This improves top-K precision and gives a 0..1 relevance score for the
+threshold/refusal. The score is a relevance signal, not the probability that
+the final answer is correct.
 """
 import logging
 from typing import List, Tuple
@@ -19,6 +21,20 @@ class Reranker:
         self.model = CrossEncoder(model_name, device=device, max_length=max_length)
         logger.info(f"Reranker loaded: {model_name} on {device}")
 
+    def score_pairs(self, pairs: List[List[str]]) -> List[float]:
+        """0..1 relevance score for each (text, passage) pair."""
+        if not pairs:
+            return []
+        import numpy as np
+        scores = np.asarray(self.model.predict(pairs), dtype=float)
+        # sentence-transformers already applies a sigmoid for single-output
+        # rerankers such as bge-reranker-v2-m3, so the scores are in 0..1.
+        # Applying a second sigmoid squeezed every score into 0.50..0.73.
+        # Only raw logits (an older or differently configured model) need it.
+        if scores.size and (scores.min() < 0.0 or scores.max() > 1.0):
+            scores = 1.0 / (1.0 + np.exp(-scores))
+        return scores.tolist()
+
     def rerank(self, query: str, docs: List, top_k: int = 3) -> List[Tuple]:
         """
         Returns [(doc, score 0..1), ...] sorted by descending relevance, top-K.
@@ -26,11 +42,8 @@ class Reranker:
         """
         if not docs:
             return []
-        import numpy as np
-        pairs = [[query, d.page_content] for d in docs]
-        scores = np.asarray(self.model.predict(pairs), dtype=float)
-        probs = 1.0 / (1.0 + np.exp(-scores))  # sigmoid -> 0..1
-        ranked = sorted(zip(docs, probs.tolist()), key=lambda x: x[1], reverse=True)
+        probs = self.score_pairs([[query, d.page_content] for d in docs])
+        ranked = sorted(zip(docs, probs), key=lambda x: x[1], reverse=True)
         return ranked[:top_k]
 
 
